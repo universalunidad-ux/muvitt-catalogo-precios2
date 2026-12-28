@@ -1,0 +1,157 @@
+{
+  "vehiculos": {
+    "gb60": {
+      "colores": {
+        "blanco": {
+          "foto": {
+            "src": "assets/experimental/gb60/blanco.webp",
+            "tam": [
+              901,
+              871
+            ],
+            "caja": [
+              51,
+              39,
+              761,
+              740
+            ],
+            "simulacion": true,
+            "aprobada": false,
+            "origen": "Recoloreado de vehicle-gb60.webp"
+          },
+          "giro": {
+            "patron": "assets/experimental/gb60/giro/blanco/{n}.webp",
+            "cuadros": 24,
+            "anchos": [
+              960
+            ],
+            "tam": [
+              960,
+              768
+            ],
+            "caja": [
+              74,
+              110,
+              812,
+              578
+            ],
+            "experimental": true,
+            "aprobada": false,
+            "origen": "Vistas de gb60/reconstruccion.glb"
+          }
+        },
+        "verde": {
+          "foto": {
+            "src": "assets/experimental/gb60/verde.webp",
+            "tam": [
+              901,
+              871
+            ],
+            "caja": [
+              51,
+              39,
+              761,
+              740
+            ],
+            "simulacion": true,
+            "aprobada": false,
+            "origen": "Recoloreado de vehicle-gb60.webp"
+          },
+          "giro": {
+            "patron": "assets/experimental/gb60/giro/verde/{n}.webp",
+            "cuadros": 24,
+            "anchos": [
+              960
+            ],
+            "tam": [
+              960,
+              768
+            ],
+            "caja": [
+              74,
+              110,
+              812,
+              578
+            ],
+            "experimental": true,
+            "aprobada": false,
+            "origen": "Vistas de gb60/reconstruccion.glb"
+          }
+        },
+        "negro": {
+          "foto": {
+            "src": "assets/experimental/gb60/negro.webp",
+            "tam": [
+              901,
+              871
+            ],
+            "caja": [
+              51,
+              39,
+              761,
+              740
+            ],
+            "simulacion": true,
+            "aprobada": false,
+            "origen": "Recoloreado de vehicle-gb60.webp"
+          },
+          "giro": {
+            "patron": "assets/experimental/gb60/giro/negro/{n}.webp",
+            "cuadros": 24,
+            "anchos": [
+              960
+            ],
+            "tam": [
+              960,
+              768
+            ],
+            "caja": [
+              74,
+              110,
+              812,
+              578
+            ],
+            "experimental": true,
+            "aprobada": false,
+            "origen": "Vistas de gb60/reconstruccion.glb"
+          }
+        },
+        "beige": {
+          "giro": {
+            "patron": "assets/experimental/gb60/giro/beige/{n}.webp",
+            "cuadros": 24,
+            "anchos": [
+              960
+            ],
+            "tam": [
+              960,
+              768
+            ],
+            "caja": [
+              74,
+              110,
+              812,
+              578
+            ],
+            "experimental": true,
+            "aprobada": false,
+            "origen": "Vistas de gb60/reconstruccion.glb"
+          }
+        }
+      },
+      "modelo3d": {
+        "src": "assets/experimental/gb60/reconstruccion.glb",
+        "visor": "assets/experimental/visor3d.js",
+        "variantes": {
+          "blanco": "blanco",
+          "verde": "verde",
+          "negro": "negro",
+          "beige": "beige"
+        },
+        "experimental": true,
+        "aprobada": false,
+        "origen": "Reconstruido de vehicle-gb60.webp"
+      }
+    }
+  }
+}

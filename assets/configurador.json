@@ -1,0 +1,993 @@
+{
+ "version": 1,
+ "vehiculos": {
+  "ekoone": {
+   "referencia": "azul-grisaceo",
+   "colores": {
+    "azul-grisaceo": {
+     "foto": {
+      "src": "assets/vehicle-ekoone.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-ekoone.webp",
+        480
+       ],
+       [
+        "assets/vehicle-ekoone.webp",
+        914
+       ]
+      ],
+      "tam": [
+       914,
+       695
+      ],
+      "caja": [
+       39,
+       47,
+       847,
+       616
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "dafunki": {
+   "referencia": "amarillo-y-naranja",
+   "colores": {
+    "amarillo-y-naranja": {
+     "foto": {
+      "src": "assets/vehiculos/dafunki/amarillo-y-naranja/foto-860.webp",
+      "anchos": [
+       [
+        "assets/vehiculos/dafunki/amarillo-y-naranja/foto-480.webp",
+        480
+       ],
+       [
+        "assets/vehiculos/dafunki/amarillo-y-naranja/foto-860.webp",
+        860
+       ]
+      ],
+      "tam": [
+       860,
+       934
+      ],
+      "caja": [
+       45,
+       74,
+       809,
+       787
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "teena": {
+   "referencia": "verde-claro",
+   "colores": {
+    "verde-claro": {
+     "foto": {
+      "src": "assets/vehicle-teena.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-teena.webp",
+        480
+       ],
+       [
+        "assets/vehicle-teena.webp",
+        916
+       ]
+      ],
+      "tam": [
+       916,
+       916
+      ],
+      "caja": [
+       65,
+       69,
+       750,
+       795
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gc09": {
+   "foto": {
+    "src": "assets/vehicle-gc09.webp",
+    "anchos": [
+     [
+      "assets/480-vehicle-gc09.webp",
+      480
+     ],
+     [
+      "assets/vehicle-gc09.webp",
+      871
+     ]
+    ],
+    "tam": [
+     871,
+     939
+    ],
+    "caja": [
+     58,
+     79,
+     752,
+     812
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "cooljoy": {
+   "foto": {
+    "src": "assets/vehicle-cooljoy.webp",
+    "anchos": [
+     [
+      "assets/480-vehicle-cooljoy.webp",
+      480
+     ],
+     [
+      "assets/vehicle-cooljoy.webp",
+      849
+     ]
+    ],
+    "tam": [
+     849,
+     790
+    ],
+    "caja": [
+     46,
+     24,
+     744,
+     738
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "modern": {
+   "referencia": "verde-menta",
+   "colores": {
+    "verde-menta": {
+     "foto": {
+      "src": "assets/vehicle-modern.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-modern.webp",
+        480
+       ],
+       [
+        "assets/vehicle-modern.webp",
+        718
+       ]
+      ],
+      "tam": [
+       718,
+       792
+      ],
+      "caja": [
+       32,
+       36,
+       647,
+       716
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "xsky": {
+   "foto": {
+    "src": "assets/vehicle-xsky.webp",
+    "anchos": [
+     [
+      "assets/480-vehicle-xsky.webp",
+      480
+     ],
+     [
+      "assets/vehicle-xsky.webp",
+      787
+     ]
+    ],
+    "tam": [
+     787,
+     823
+    ],
+    "caja": [
+     73,
+     45,
+     658,
+     741
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "gb60": {
+   "referencia": "beige",
+   "colores": {
+    "beige": {
+     "foto": {
+      "src": "assets/vehicle-gb60.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-gb60.webp",
+        480
+       ],
+       [
+        "assets/vehicle-gb60.webp",
+        901
+       ]
+      ],
+      "tam": [
+       901,
+       871
+      ],
+      "caja": [
+       51,
+       39,
+       761,
+       740
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gfx6": {
+   "foto": {
+    "src": "assets/vehicle-gfx6.webp",
+    "anchos": [
+     [
+      "assets/480-vehicle-gfx6.webp",
+      480
+     ],
+     [
+      "assets/960-vehicle-gfx6.webp",
+      960
+     ],
+     [
+      "assets/vehicle-gfx6.webp",
+      1244
+     ]
+    ],
+    "tam": [
+     1244,
+     905
+    ],
+    "caja": [
+     257,
+     16,
+     716,
+     804
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "gt60": {
+   "referencia": "blanco",
+   "colores": {
+    "blanco": {
+     "foto": {
+      "src": "assets/vehicle-gt60.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-gt60.webp",
+        480
+       ],
+       [
+        "assets/vehicle-gt60.webp",
+        867
+       ]
+      ],
+      "tam": [
+       867,
+       867
+      ],
+      "caja": [
+       43,
+       50,
+       781,
+       743
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "k7": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "foto": {
+      "src": "assets/vehicle-k7.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-k7.webp",
+        480
+       ],
+       [
+        "assets/vehicle-k7.webp",
+        869
+       ]
+      ],
+      "tam": [
+       869,
+       851
+      ],
+      "caja": [
+       47,
+       20,
+       778,
+       768
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gb15": {
+   "referencia": "negro",
+   "colores": {
+    "negro": {
+     "foto": {
+      "src": "assets/vehicle-gb15.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-gb15.webp",
+        480
+       ],
+       [
+        "assets/vehicle-gb15.webp",
+        843
+       ]
+      ],
+      "tam": [
+       843,
+       911
+      ],
+      "caja": [
+       59,
+       85,
+       745,
+       741
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "cl2": {
+   "referencia": "verde-claro",
+   "colores": {
+    "verde-claro": {
+     "foto": {
+      "src": "assets/vehicle-cl2.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-cl2.webp",
+        480
+       ],
+       [
+        "assets/960-vehicle-cl2.webp",
+        960
+       ],
+       [
+        "assets/vehicle-cl2.webp",
+        1254
+       ]
+      ],
+      "tam": [
+       1254,
+       1254
+      ],
+      "caja": [
+       93,
+       161,
+       1131,
+       996
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "f110b": {
+   "referencia": "gris",
+   "colores": {
+    "gris": {
+     "foto": {
+      "src": "assets/vehicle-f110b.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-f110b.webp",
+        480
+       ],
+       [
+        "assets/vehicle-f110b.webp",
+        948
+       ]
+      ],
+      "tam": [
+       948,
+       893
+      ],
+      "caja": [
+       66,
+       57,
+       814,
+       784
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "cl8": {
+   "referencia": "verde-claro",
+   "colores": {
+    "verde-claro": {
+     "foto": {
+      "src": "assets/vehicle-cl8.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-cl8.webp",
+        480
+       ],
+       [
+        "assets/vehicle-cl8.webp",
+        627
+       ]
+      ],
+      "tam": [
+       627,
+       641
+      ],
+      "caja": [
+       0,
+       0,
+       619,
+       633
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "et3161": {
+   "referencia": "gris",
+   "colores": {
+    "gris": {
+     "foto": {
+      "src": "assets/vehiculos/et3161/gris/foto-1305.webp",
+      "anchos": [
+       [
+        "assets/vehiculos/et3161/gris/foto-480.webp",
+        480
+       ],
+       [
+        "assets/vehiculos/et3161/gris/foto-960.webp",
+        960
+       ],
+       [
+        "assets/vehiculos/et3161/gris/foto-1305.webp",
+        1305
+       ]
+      ],
+      "tam": [
+       1305,
+       772
+      ],
+      "caja": [
+       118,
+       62,
+       1118,
+       677
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "breeze": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "foto": {
+      "src": "assets/vehicle-breeze.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-breeze.webp",
+        480
+       ],
+       [
+        "assets/960-vehicle-breeze.webp",
+        960
+       ],
+       [
+        "assets/vehicle-breeze.webp",
+        995
+       ]
+      ],
+      "tam": [
+       995,
+       995
+      ],
+      "caja": [
+       107,
+       37,
+       771,
+       910
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "ant-baby": {
+   "referencia": "azul-y-rojo",
+   "colores": {
+    "azul-y-rojo": {
+     "foto": {
+      "src": "assets/vehicle-antbaby.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-antbaby.webp",
+        480
+       ],
+       [
+        "assets/960-vehicle-antbaby.webp",
+        960
+       ],
+       [
+        "assets/vehicle-antbaby.webp",
+        1692
+       ]
+      ],
+      "tam": [
+       1692,
+       930
+      ],
+      "caja": [
+       266,
+       124,
+       1194,
+       727
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "g10": {
+   "referencia": "negro",
+   "colores": {
+    "negro": {
+     "foto": {
+      "src": "assets/auth-g10.webp",
+      "anchos": [
+       [
+        "assets/480-auth-g10.webp",
+        480
+       ],
+       [
+        "assets/auth-g10.webp",
+        721
+       ]
+      ],
+      "tam": [
+       721,
+       1022
+      ],
+      "caja": [
+       49,
+       47,
+       581,
+       910
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gb18": {
+   "referencia": "blanco",
+   "colores": {
+    "blanco": {
+     "foto": {
+      "src": "assets/auth-gb18.webp",
+      "anchos": [
+       [
+        "assets/480-auth-gb18.webp",
+        480
+       ],
+       [
+        "assets/960-auth-gb18.webp",
+        960
+       ],
+       [
+        "assets/auth-gb18.webp",
+        1254
+       ]
+      ],
+      "tam": [
+       1254,
+       1254
+      ],
+      "caja": [
+       132,
+       143,
+       995,
+       1028
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "mia": {
+   "foto": {
+    "src": "assets/auth-mia.webp",
+    "anchos": [
+     [
+      "assets/480-auth-mia.webp",
+      480
+     ],
+     [
+      "assets/960-auth-mia.webp",
+      960
+     ],
+     [
+      "assets/auth-mia.webp",
+      1409
+     ]
+    ],
+    "tam": [
+     1409,
+     1117
+    ],
+    "caja": [
+     256,
+     84,
+     876,
+     1012
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "keeness": {
+   "referencia": "gris",
+   "colores": {
+    "gris": {
+     "foto": {
+      "src": "assets/auth-keeness.webp",
+      "anchos": [
+       [
+        "assets/480-auth-keeness.webp",
+        480
+       ],
+       [
+        "assets/960-auth-keeness.webp",
+        960
+       ],
+       [
+        "assets/auth-keeness.webp",
+        1500
+       ]
+      ],
+      "tam": [
+       1500,
+       1049
+      ],
+      "caja": [
+       223,
+       30,
+       1117,
+       983
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "ova": {
+   "foto": {
+    "src": "assets/vehiculos/ova/referencia/foto-1254.webp",
+    "anchos": [
+     [
+      "assets/vehiculos/ova/referencia/foto-480.webp",
+      480
+     ],
+     [
+      "assets/vehiculos/ova/referencia/foto-960.webp",
+      960
+     ],
+     [
+      "assets/vehiculos/ova/referencia/foto-1254.webp",
+      1254
+     ]
+    ],
+    "tam": [
+     1254,
+     1254
+    ],
+    "caja": [
+     158,
+     87,
+     983,
+     1133
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "gt12": {
+   "referencia": "blanco",
+   "colores": {
+    "blanco": {
+     "foto": {
+      "src": "assets/auth-gt12.webp",
+      "anchos": [
+       [
+        "assets/480-auth-gt12.webp",
+        480
+       ],
+       [
+        "assets/960-auth-gt12.webp",
+        960
+       ],
+       [
+        "assets/auth-gt12.webp",
+        1672
+       ]
+      ],
+      "tam": [
+       1672,
+       941
+      ],
+      "caja": [
+       428,
+       30,
+       821,
+       896
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gt70": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "foto": {
+      "src": "assets/vehicle-gt70.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-gt70.webp",
+        480
+       ],
+       [
+        "assets/960-vehicle-gt70.webp",
+        960
+       ],
+       [
+        "assets/vehicle-gt70.webp",
+        1586
+       ]
+      ],
+      "tam": [
+       1586,
+       992
+      ],
+      "caja": [
+       320,
+       0,
+       874,
+       992
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "gt80": {
+   "foto": {
+    "src": "assets/vehicle-gt80.webp",
+    "anchos": [
+     [
+      "assets/480-vehicle-gt80.webp",
+      480
+     ],
+     [
+      "assets/960-vehicle-gt80.webp",
+      960
+     ],
+     [
+      "assets/vehicle-gt80.webp",
+      1361
+     ]
+    ],
+    "tam": [
+     1361,
+     851
+    ],
+    "caja": [
+     349,
+     89,
+     649,
+     739
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "diamond": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "foto": {
+      "src": "assets/vehiculos/diamond/rojo/foto-811.webp",
+      "anchos": [
+       [
+        "assets/vehiculos/diamond/rojo/foto-480.webp",
+        480
+       ],
+       [
+        "assets/vehiculos/diamond/rojo/foto-811.webp",
+        811
+       ]
+      ],
+      "tam": [
+       811,
+       811
+      ],
+      "caja": [
+       50,
+       34,
+       715,
+       768
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "crussier": {
+   "foto": {
+    "src": "assets/auth-crussier.webp",
+    "anchos": [
+     [
+      "assets/480-auth-crussier.webp",
+      480
+     ],
+     [
+      "assets/960-auth-crussier.webp",
+      960
+     ],
+     [
+      "assets/auth-crussier.webp",
+      1254
+     ]
+    ],
+    "tam": [
+     1254,
+     1254
+    ],
+    "caja": [
+     18,
+     135,
+     1230,
+     1081
+    ],
+    "origen": "Catálogo PDF corregido",
+    "aprobada": true
+   },
+   "colores": {}
+  },
+  "fold-cargo": {
+   "referencia": "azul",
+   "colores": {
+    "azul": {
+     "foto": {
+      "src": "assets/vehicle-foldcargo.webp",
+      "anchos": [
+       [
+        "assets/480-vehicle-foldcargo.webp",
+        480
+       ],
+       [
+        "assets/960-vehicle-foldcargo.webp",
+        960
+       ],
+       [
+        "assets/vehicle-foldcargo.webp",
+        1536
+       ]
+      ],
+      "tam": [
+       1536,
+       1024
+      ],
+      "caja": [
+       103,
+       64,
+       1348,
+       941
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  },
+  "crussier-pro": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "foto": {
+      "src": "assets/auth-crussierpro.webp",
+      "anchos": [
+       [
+        "assets/480-auth-crussierpro.webp",
+        480
+       ],
+       [
+        "assets/960-auth-crussierpro.webp",
+        960
+       ],
+       [
+        "assets/auth-crussierpro.webp",
+        1536
+       ]
+      ],
+      "tam": [
+       1536,
+       1024
+      ],
+      "caja": [
+       140,
+       71,
+       1260,
+       892
+      ],
+      "origen": "Catálogo PDF corregido",
+      "aprobada": true
+     }
+    }
+   }
+  }
+ }
+}
