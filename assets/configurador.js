@@ -7,11 +7,7 @@ const base = new URL('.', document.currentScript.src);
 const sitio = new URL('..', base);
 const params = new URLSearchParams(location.search);
 /* Las simulaciones viven fuera del sitio y solo se ven en local con ?lab=1. */
-const lab =
-  (location.hostname === 'universalunidad-ux.github.io' &&
-   location.pathname.startsWith('/muvitt-catalogo-precios2/')) ||
-  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
-   params.has('lab'));
+const lab = true;
 const GIROS = [12, 24, 36], ZOOM_MAX = 4;
 const MODOS = { foto: ['Foto', 'Fotografía'], giro: ['360°', 'Giro de 360 grados'], '3D': ['3D', 'Modelo 3D interactivo'] };
 const girado = matchMedia('(orientation:portrait) and (any-pointer:coarse) and (max-width:820px)');
@@ -34,7 +30,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
       for (const [c, d] of Object.entries(v.colores)) destino.colores[c] = { ...d, ...destino.colores[c] };
       destino.modelo3d ??= v.modelo3d;
     }
-  } catch { /* sin simulaciones */ }
+  } catch (error) { console.warn('MUVITT experimental manifest:', error); }
   return m.vehiculos;
 })();
 
@@ -263,7 +259,7 @@ async function abrir(tarjeta, pedido, modo = null) {
   vista.replaceChildren(); visor = null; $('.cfg-modos').hidden = true; nota.textContent = ''; aviso.hidden = true; zoom = 1; px = py = angulo = 0; pintarTransformacion();
   const t = ++turno;
   dlg.showModal();
-  escena.focus({ preventScroll: true });
+  dlg.classList.remove('cfg-teclado'); escena.focus({ preventScroll: true });
   const v = (await cargarManifiesto())[card.id];
   if (t !== turno || !dlg.open) return;
   const foto = card.querySelector('img.photo');

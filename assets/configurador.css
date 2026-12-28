@@ -103,3 +103,25 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa{pointer-events:auto}
 @media(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){
 .cfg-lienzo{inset:auto;top:0;left:0;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}
 }
+
+
+/* PRECIOS2_UNIFIED_CONTROLS */
+#cfg .cfg-modos:not([hidden]){
+ z-index:10;
+}
+#cfg .cfg-zoom{
+ z-index:10;
+ right:max(18px,env(safe-area-inset-right));
+}
+#cfg .cfg-cerrar{
+ z-index:11;
+ right:max(18px,env(safe-area-inset-right));
+}
+#cfg .cfg-escena:not(:focus-visible){
+ outline:none;
+}
+@media(min-width:761px) and (min-height:561px){
+ #cfg .cfg-modos{
+  right:90px;
+ }
+}
