@@ -7,7 +7,11 @@ const base = new URL('.', document.currentScript.src);
 const sitio = new URL('..', base);
 const params = new URLSearchParams(location.search);
 /* Las simulaciones viven fuera del sitio y solo se ven en local con ?lab=1. */
-const lab = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && params.has('lab');
+const lab =
+  (location.hostname === 'universalunidad-ux.github.io' &&
+   location.pathname.startsWith('/muvitt-catalogo-precios2/')) ||
+  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+   params.has('lab'));
 const GIROS = [12, 24, 36], ZOOM_MAX = 4;
 const MODOS = { foto: ['Foto', 'Fotografía'], giro: ['360°', 'Giro de 360 grados'], '3D': ['3D', 'Modelo 3D interactivo'] };
 const girado = matchMedia('(orientation:portrait) and (any-pointer:coarse) and (max-width:820px)');
