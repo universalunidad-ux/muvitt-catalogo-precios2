@@ -16,7 +16,7 @@ export async function leerGLB(url) {
 class Visor extends HTMLElement {
   constructor() {
     super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;touch-action:none;cursor:grab}canvas{width:100%;height:100%;display:block}</style><canvas></canvas>';
-    this.lienzo = this.shadowRoot.firstElementChild.nextElementSibling; this.az = 43.64; this.el = 3; this.dist = 3.6; this.fov = 25; this.centro = [0, .5, 0]; this.giradoPor = () => false;
+    this.lienzo = this.shadowRoot.firstElementChild.nextElementSibling; this.az = 43.64; this.el = 3; this.dist = this.lejos = 3.6; this.fov = 25; this.centro = [0, .5, 0]; this.giradoPor = () => false;
     const dedos = new Map(); let sep = 0;
     this.addEventListener('pointerdown', e => { if (e.button) return; this.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); sep = 0; });
     this.addEventListener('pointermove', e => {
@@ -29,21 +29,22 @@ class Visor extends HTMLElement {
     new ResizeObserver(() => this.pintar()).observe(this);
   }
   set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), () => this.dispatchEvent(new Event('error'))); }
-  set cameraOrbit(_) { const c = this.malla.extras?.camara; this.az = c?.acimut ?? 43.64; this.el = 3; this.dist = 3.6; this.pintar(); }
+  set cameraOrbit(_) { const c = this.malla.extras?.camara; this.az = c?.acimut ?? 43.64; this.el = 3; this.dist = this.lejos; this.pintar(); }
   set variantName(n) { const i = this.malla.nombres.indexOf(n); if (i >= 0 && this.gl) { this.gl.bindTexture(this.gl.TEXTURE_2D, this.tex[i]); this.variante = n; this.pintar(); } }
   get variantName() { return this.variante; }
   girar(x, y = 0) { this.az = ((this.az + x) % 360 + 360) % 360; this.el = lim(this.el + y, -4, 40); this.pintar(); }
   /* Ángulo relativo a la foto de origen, para conservarlo al cambiar de modo. */
   get angulo() { return this.az - (this.malla?.extras?.camara?.acimut ?? 43.64); }
   set angulo(g) { this.az = (this.malla?.extras?.camara?.acimut ?? 43.64) + g; this.pintar(); }
-  acercar(f) { this.dist = lim(this.dist / f, 1.4, 4.2); this.pintar(); }
+  acercar(f) { this.dist = lim(this.dist / f, this.lejos * .39, this.lejos * 1.17); this.pintar(); }
   async cargar(u) {
-    const m = this.malla = await leerGLB(u), gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+    const m = this.malla = await leerGLB(u), esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');
+    if (esc) { this.centro = esc.centro; this.dist = this.lejos = esc.distancia; } /* productos que no miden como una moto */
     const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
     /* Los últimos cuatro vértices son la sombra de contacto sobre el piso. */
-    const N = m.P.length / 3, S = [[-.92, .3, 0, 0], [.8, .3, 1, 0], [.8, -.3, 1, 1], [-.92, -.3, 0, 1]], P = new Float32Array(N * 3 + 12), UV = new Float32Array(N * 2 + 8); P.set(m.P); UV.set(m.UV);
+    const N = m.P.length / 3, [sa, sb, sz] = esc?.sombra ?? [-.92, .8, .3], S = [[sa, sz, 0, 0], [sb, sz, 1, 0], [sb, -sz, 1, 1], [sa, -sz, 0, 1]], P = new Float32Array(N * 3 + 12), UV = new Float32Array(N * 2 + 8); P.set(m.P); UV.set(m.UV);
     S.forEach(([x, z, u, v], i) => { P.set([x, .001, z], N * 3 + i * 3); UV.set([u, v], N * 2 + i * 2); });
     for (const [n, d, k] of [['p', P, 3], ['t', UV, 2]]) { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, 0); }
     this.primero = N; this.uP = gl.getUniformLocation(pr, 'piso');
