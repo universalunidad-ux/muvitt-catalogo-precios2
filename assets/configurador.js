@@ -5,8 +5,8 @@
 'use strict';
 const base = new URL('.', document.currentScript.src);
 const sitio = new URL('..', base);
-const params = new URLSearchParams(location.search);
-/* Las simulaciones viven fuera del sitio y solo se ven en local con ?lab=1. */
+
+/* PRECIOS2 ofrece simulaciones solo al elegir una vista o un color. */
 const lab = true;
 const GIROS = [12, 24, 36], ZOOM_MAX = 4;
 const trazo = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -28,7 +28,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
   try { m = await leer(new URL('configurador.json', base)); }
   catch { manifiesto = undefined; return {}; }
   if (lab) try {
-    const extra = await leer(new URL('assets/experimental/simulaciones.json', sitio));
+    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=7cc43f24fd', sitio));
     for (const [id, v] of Object.entries(extra.vehiculos)) {
       const destino = m.vehiculos[id];
       /* Lo auténtico siempre gana a lo experimental. */
@@ -43,7 +43,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
 /* ---------- Interfaz ---------- */
 const raiz = el('div', { id: 'cfg', className: 'cfg-cine' });
 raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>
-<div class="cfg-zoom" role="group" aria-label="Acercamiento"><button type="button" data-z="1.5" aria-label="Acercar" title="Acercar">+</button><button type="button" data-z="0.6667" aria-label="Alejar" title="Alejar">−</button><button type="button" data-z="0" class="cfg-reiniciar" aria-label="Reiniciar vista" title="Reiniciar vista">${REINICIAR}</button></div>
+<div class="cfg-zoom" role="group" aria-label="Acercamiento"><button type="button" data-z="1.5" aria-label="Acercar" title="Acercar">+</button><button type="button" data-z="0.6667" aria-label="Alejar" title="Alejar">−</button><button type="button" data-z="0" class="cfg-reiniciar" hidden aria-label="Reiniciar vista" title="Reiniciar vista">${REINICIAR}</button></div>
 <div class="cfg-modos" role="radiogroup" aria-label="Tipo de vista" hidden></div>`;
 const $ = c => raiz.querySelector(c);
 const escena = $('.cfg-escena'), vista = $('.cfg-vista'), aviso = $('.cfg-aviso');
@@ -54,7 +54,17 @@ let card, datos, color, turno = 0, visor = null, cine = true;
 let zoom = 1, px = 0, py = 0, angulo = 0;
 let modoPedido = null; /* modo elegido por la persona; null = el mejor modo aprobado */
 
+function actualizarReinicio() {
+  const v = visor?.tresD && visor.nodo;
+  const cambio = g => Math.abs(g - Math.round(g / 360) * 360) > .01;
+  const visible = v ? cambio(v.angulo) || v.el !== 3 || v.dist !== v.lejos :
+    zoom !== 1 || (visor?.girar && cambio(angulo));
+  const reset = $('.cfg-reiniciar');
+  if (!visible && document.activeElement === reset) escena.focus({preventScroll:true});
+  reset.hidden = !visible;
+}
 function pintarTransformacion() {
+  actualizarReinicio();
   const limX = escena.clientWidth * (zoom - 1) / 2, limY = escena.clientHeight * (zoom - 1) / 2;
   px = limitar(px, -limX, limX); py = limitar(py, -limY, limY);
   vista.style.transform = `translate(${px}px,${py}px) scale(${zoom})`;
@@ -92,24 +102,39 @@ async function verGiro(g, vivo) {
   const n = g.cuadros, A = g.angulos, ancho = escena.clientWidth * devicePixelRatio > 700 ? g.anchos.at(-1) : g.anchos[0];
   const lienzo = el('canvas', { className: 'cfg-capa' }), ctx = lienzo.getContext('2d');
   const cuadros = Array(n);
+  const ligero = navigator.connection?.saveData || matchMedia('(any-pointer:coarse)').matches;
+  const pendientes = new Set(), fallidos = new Set();
   [lienzo.width, lienzo.height] = g.tam;
   const pedir = async i => {
     const im = new Image(); im.src = ruta(g.patron.replace('{n}', String(i + 1).padStart(2, '0')).replace('{ancho}', ancho));
-    await im.decode(); cuadros[i] = im;
+    await im.decode();
+    if (!vivo()) return;
+    cuadros[i] = im;
+    if (ligero) for (let j=0; j<n; j++) {
+      const d = Math.abs(j-indice());
+      if ((A ? d : Math.min(d,n-d)) > 3) cuadros[j] = undefined;
+    }
   };
   const indice = () => A ? A.reduce((m, a, i) => Math.abs(a - angulo) < Math.abs(A[m] - angulo) ? i : m, 0) : ((Math.round(angulo / 360 * n) % n) + n) % n;
   if (A) angulo = limitar(angulo, A[0], A[n - 1]);
   const pintar = () => {
     const i = indice(); let c;
+    if (ligero && vivo()) for (const paso of [0,1,-1]) {
+      const j = A ? i+paso : (i+paso+n)%n;
+      if (j<0 || j>=n || cuadros[j] || pendientes.has(j) || fallidos.has(j) || pendientes.size>=3) continue;
+      pendientes.add(j);
+      pedir(j).then(() => { pendientes.delete(j); if (vivo()) pintar(); },
+        () => { pendientes.delete(j); fallidos.add(j); if (vivo()) pintar(); });
+    }
     for (let d = 0; d < n && !c; d++) c = A ? cuadros[i + d] || cuadros[i - d] : cuadros[(i + d) % n] || cuadros[(i - d + n) % n];
     if (c) { ctx.clearRect(0, 0, lienzo.width, lienzo.height); ctx.drawImage(c, 0, 0, lienzo.width, lienzo.height); }
-    escena.dataset.cuadro = i + 1;
+    escena.dataset.cuadro = i + 1; actualizarReinicio();
   };
   await pedir(indice());
   if (!vivo()) return null;
   pintar();
   /* Carga progresiva: primero vistas repartidas, después las intermedias. */
-  (async () => {
+  if (!ligero) (async () => {
     const orden = [...Array(n).keys()].sort((a, b) => (a % 4 ? a % 2 ? 2 : 1 : 0) - (b % 4 ? b % 2 ? 2 : 1 : 0) || a - b);
     for (let i = 0; i < n && vivo(); i += 3) { await Promise.allSettled(orden.slice(i, i + 3).filter(k => !cuadros[k]).map(pedir)); if (vivo()) pintar(); }
   })();
@@ -124,20 +149,26 @@ async function ver3d(m, vivo) {
   if (!vivo()) return null;
   const v = document.createElement(etiqueta);
   v.className = 'cfg-capa cfg-completa';
-  if (propio) v.giradoPor = () => girado.matches;
+  if (propio) {
+    v.giradoPor = () => girado.matches;
+    v.fov = m.fov ?? 25;
+    v.frame = disponibles().find(x => x[2] === 'giro')?.[1];
+    v.addEventListener('camera-change', () => { if (visor?.nodo === v) actualizarReinicio(); });
+  }
   else for (const [k, x] of Object.entries({ 'camera-controls': '', 'touch-action': 'none', 'interaction-prompt': 'none', 'environment-image': 'neutral', 'shadow-intensity': '1' })) v.setAttribute(k, x);
   await new Promise((ok, mal) => {
     v.addEventListener('load', ok, { once: true }); v.addEventListener('error', mal, { once: true });
-    v.src = ruta(m.src); v.style.opacity = 0; vista.append(v);
+    v.dataset.loading = ""; v.src = ruta(m.src); v.style.opacity = 0; vista.append(v);
   }).catch(e => { v.remove(); throw e; });
   if (!vivo()) { v.remove(); return null; }
+  delete v.dataset.loading;
   const variante = () => { if (m.variantes?.[color]) v.variantName = m.variantes[color]; };
   variante();
   if (propio) v.angulo = angulo;
   return { nodo: v, tresD: true, variante, paso: 15,
     acercar: f => propio ? v.acercar(f) : v.zoom?.(f > 1 ? 2 : -2),
     girar: propio ? g => v.girar(g) : null,
-    alSalir: () => { if (propio) angulo = v.angulo; },
+    alSalir: () => { if (propio && v.gl) angulo = v.angulo; },
     reiniciar: () => { v.cameraOrbit = 'auto auto auto'; v.fieldOfView = 'auto'; } };
 }
 
@@ -176,6 +207,7 @@ function pintarModos(actual) {
 }
 function elegirModo(m) {
   /* Tocar «Foto» cuando ya se ve la foto de estudio regresa a la foto original de la tarjeta. */
+  if (m === 'foto' && escena.hasAttribute('aria-busy')) { modoPedido = null; mostrar(); return; }
   if (m === 'foto' && (cine || escena.dataset.modo === 'foto')) { if (!cine) elegir(null); return; }
   if (!cine && escena.dataset.modo === m) return;
   visor?.alSalir?.(); modoPedido = m;
@@ -189,18 +221,30 @@ function textoNota(fuente) {
   if (fuente === datos.modelo3d) return color ? nombreColor(color) : 'Modelo 3D';
   const propia = Object.keys(datos.colores).find(c => datos.colores[c].foto === fuente || datos.colores[c].giro === fuente);
   if (!color) return 'Fotografía de referencia';
-  if (!propia) return `${nombreColor(color)} · fotografía de referencia`;
+  if (!propia) return `${nombreColor(color)} · sin foto de este color; imagen de referencia`;
   return propia === color ? nombreColor(color) : `${nombreColor(color)} · sin fotografía aún; se muestra en ${nombreColor(propia).toLowerCase()}`;
 }
 async function mostrar() {
+  vista.querySelectorAll('[data-loading]').forEach(n => n.remove());
   const t = ++turno, vivo = () => t === turno;
   if (!modoPedido && (!color || opciones()[0][1] === datos.respaldo)) return verTarjeta();
-  if (visor?.tresD && opciones()[0][1] === visor.fuente) { visor.variante(); anotarColor(textoNota(visor.fuente)); anotar(); return; }
+  if (modoPedido && !disponibles().some(x => x[2] === modoPedido)) {
+    modoPedido = null;
+    angulo = 0;
+  }
+  if (visor?.tresD && opciones()[0][1] === visor.fuente) {
+    visor.variante();
+    const nota = textoNota(visor.fuente);
+    anotarColor(nota);
+    escena.setAttribute('aria-label', card.dataset.model + ', ' + nota + '. Flechas para girar. Teclas más y menos para acercar.');
+    escena.removeAttribute('aria-busy');
+    anotar(); return;
+  }
   visor?.alSalir?.();
   escena.setAttribute('aria-busy', 'true');
   let nuevo, fuente, modo;
   for (const [ver, f, m] of opciones()) {
-    if (visor?.fuente === f) { nuevo = visor; fuente = f; modo = m; break; }
+    if (visor?.fuente === f && m !== 'giro') { nuevo = visor; fuente = f; modo = m; break; }
     try { nuevo = await ver(f, vivo); fuente = f; modo = m; break; } catch { if (!vivo()) return; }
   }
   if (!vivo()) return;
@@ -219,7 +263,7 @@ async function mostrar() {
   if (nuevo.tresD || venia) { zoom = 1; px = py = 0; } pintarTransformacion();
   if (venia) escena.animate([{ opacity: 0 }, { opacity: 1 }], { duration: quieto.matches ? 0 : 320, easing: 'ease-out' });
   const viejos = [...vista.children].filter(x => x !== nuevo.nodo);
-  visor = nuevo; visor.escalar?.();
+  visor = nuevo; visor.escalar?.(); actualizarReinicio();
   if (!nuevo.nodo.isConnected) vista.append(nuevo.nodo);
   const ms = quieto.matches ? 0 : 320;
   nuevo.nodo.style.opacity = '';
@@ -229,7 +273,7 @@ async function mostrar() {
 
 /* La foto original de la tarjeta, con sus colores y controles encima. */
 function verTarjeta() {
-  visor?.alSalir?.(); visor = null; vista.replaceChildren(); cine = true; raiz.classList.add('cfg-cine');
+  visor?.alSalir?.(); angulo = 0; visor = null; vista.replaceChildren(); cine = true; raiz.classList.add('cfg-cine');
   escena.removeAttribute('aria-busy'); escena.dataset.modo = ''; delete escena.dataset.cuadro; aviso.hidden = true; zoom = 1; px = py = 0; pintarTransformacion();
   const texto = color ? `${nombreColor(color)} · fotografía de referencia` : 'Elige un color'; anotarColor(texto)?.classList.remove('cfg-simulada');
   escena.setAttribute('aria-label', `${card.dataset.model}, fotografía. Teclas más y menos para acercar.`);

@@ -25,8 +25,8 @@ if(f.w>.5)b=grano(f.w,c,n,brillo);
 vec3 h=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),5.);b=mix(b,b*(1.-.6*f.z)+mix(vec3(1.),c*1.35+.12,f.z)*entorno(h,f.y),brillo*(.45+.55*fr+.5*f.z));c=mix(c,b,es);}
 gl_FragColor=vec4(c*op,op);}`;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-export async function leerGLB(url) {
-  const r = await fetch(url); if (!r.ok) throw Error(r.status);
+export async function leerGLB(url, signal) {
+  const r = await fetch(url, { signal }); if (!r.ok) throw Error(r.status);
   const b = await r.arrayBuffer(), d = new DataView(b); if (d.getUint32(0, true) !== 0x46546C67) throw Error('no es GLB');
   const n = d.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n, pr = g.meshes[0].primitives[0];
   const vista = i => { const w = g.bufferViews[i]; return new Uint8Array(b, o + (w.byteOffset || 0), w.byteLength); }, at = {};
@@ -46,7 +46,7 @@ class VisorCapas extends HTMLElement {
       let dx = e.clientX - a[0], dy = e.clientY - a[1]; if (this.giradoPor()) [dx, dy] = [dy, -dx]; this.girar(-dx * .4, dy * .25);
     });
     for (const t of ['pointerup', 'pointercancel']) this.addEventListener(t, e => { dedos.delete(e.pointerId); sep = 0; });
-    new ResizeObserver(() => this.pintar()).observe(this);
+    this.resize = new ResizeObserver(() => this.pintar()); this.resize.observe(this);
   }
   set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), e => { console.warn(e); this.dispatchEvent(new Event('error')); }); }
   set cameraOrbit(_) { this.az = this.origen; this.el = 3; this.dist = this.lejos; this.pintar(); }
@@ -64,7 +64,11 @@ class VisorCapas extends HTMLElement {
   set angulo(g) { this.az = this.origen + g; this.pintar(); }
   acercar(f) { this.dist = lim(this.dist / f, this.lejos * .39, this.lejos * 1.17); this.pintar(); }
   async cargar(u) {
-    const m = this.malla = await leerGLB(u), esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+    this.request = new AbortController();
+    const m = await leerGLB(u, this.request.signal);
+    if (!this.isConnected) { m.imagenes.forEach(im => im.close()); throw Error('Vista cerrada'); }
+    this.malla = m;
+    const esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');
     if (esc) { this.centro = esc.centro; this.dist = this.lejos = esc.distancia; }
     const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(pr, h); }
@@ -79,13 +83,23 @@ class VisorCapas extends HTMLElement {
     [m.imagenes[0], m.imagenes[1], null].forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const e of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + e], gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, im ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (im) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); im.close(); } });
     ['s', 'k', 't'].forEach((n, i) => gl.uniform1i(uni(n), i)); this.uM = uni('m'); this.uP = uni('piso'); this.uT = uni('tinte'); this.uA = uni('ac[0]'); this.uO = uni('ojo'); this.uQ = uni('op'); gl.uniform1f(uni('fina'), (esc?.distancia ?? 3.6) / 3.6); gl.enable(gl.DEPTH_TEST); m.at = m.I = m.imagenes = null; this.variantName = m.extras.capas.referencia;
   }
-  disconnectedCallback() { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; }
+  disconnectedCallback() { this.request?.abort(); this.resize.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; this.malla = this.tex = null; }
   pintar(w = Math.round(this.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(this.clientHeight * Math.min(devicePixelRatio, 2))) {
     const gl = this.gl; if (!gl || !this.uM || !w || !h) return; if (this.lienzo.width !== w || this.lienzo.height !== h) { this.lienzo.width = w; this.lienzo.height = h; }
+    this.dispatchEvent(new Event('camera-change'));
+    // Project into the same centered frame as the corresponding 360 sequence.
+    const fit = this.frame;
+    const [x0,y0,cw,ch] = fit?.caja || [0,0,1,1];
+    const [fw,fh] = fit?.tam || [1,1];
+    const scale = fit ? Math.min(this.clientWidth*.86/cw, this.clientHeight*.86/ch, 1.35) : 1;
     const a = this.az * Math.PI / 180, e = this.el * Math.PI / 180, D = this.dist, d = [-Math.cos(e) * Math.cos(a), -Math.sin(e), Math.cos(e) * Math.sin(a)], r = [-Math.sin(a), 0, -Math.cos(a)];
     const u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]], o = this.centro.map((c, i) => c - d[i] * D);
-    const s = 1 / Math.tan(this.fov * Math.PI / 360), asp = w / h, k = Math.min(1, asp / 1.25), n = .1, f = 20, dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], fila = (v, q) => [...v.map(x => x * q), -dot(v, o) * q];
-    const X = fila(r, s * k / asp), Y = fila(u, s * k), Z = fila(d, 1), c = (f + n) / (f - n), g = -2 * f * n / (f - n), m = []; for (let i = 0; i < 4; i++) m.push(X[i], Y[i], Z[i] * c + (i === 3 ? g : 0), Z[i]);
+    const s = 1 / Math.tan(this.fov * Math.PI / 360), asp = w / h, k = fit ? scale*fh/this.clientHeight : Math.min(1, asp / 1.25), n = .1, f = 20, dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], fila = (v, q) => [...v.map(x => x * q), -dot(v, o) * q];
+    const X = fila(r, s * k / asp), Y = fila(u, s * k), Z = fila(d, 1), c = (f + n) / (f - n), g = -2 * f * n / (f - n), m = []; if (fit) for (let i=0;i<4;i++) {
+      X[i] += (fw-2*x0-cw)*scale/this.clientWidth*Z[i];
+      Y[i] -= (fh-2*y0-ch)*scale/this.clientHeight*Z[i];
+    }
+    for (let i = 0; i < 4; i++) m.push(X[i], Y[i], Z[i] * c + (i === 3 ? g : 0), Z[i]);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(this.uM, false, m); gl.uniform3fv(this.uO, o);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(this.uP, 1); gl.drawArrays(gl.TRIANGLE_FAN, this.primero, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(this.uP, 0); const tr = this.malla.extras.translucido, tope = tr?.desde ?? this.malla.cuenta; gl.uniform1f(this.uQ, 1); gl.drawElements(gl.TRIANGLES, tope, gl.UNSIGNED_INT, 0);
     if (tr) { gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(this.uQ, tr.alfa); gl.drawElements(gl.TRIANGLES, this.malla.cuenta - tope, gl.UNSIGNED_INT, tope * 4); gl.depthMask(true); gl.disable(gl.BLEND); }

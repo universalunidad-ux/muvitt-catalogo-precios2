@@ -141,7 +141,7 @@
    },
    "modelo3d": {
     "src": "assets/experimental/gb60/capas.glb?v=31dfd5c0",
-    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
     "variantes": {
      "blanco": "blanco",
      "verde": "verde",
@@ -257,7 +257,7 @@
    },
    "modelo3d": {
     "src": "assets/experimental/gt12/capas.glb?v=3ed2a0dd",
-    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
     "variantes": {
      "blanco": "blanco",
      "azul-grisaceo": "azul-grisaceo",
@@ -410,7 +410,7 @@
    },
    "modelo3d": {
     "src": "assets/experimental/gt70/capas.glb?v=904f255a",
-    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
     "variantes": {
      "rojo": "rojo",
      "gris": "gris",
@@ -564,7 +564,7 @@
    },
    "modelo3d": {
     "src": "assets/experimental/gb18/capas.glb?v=03cd91a7",
-    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
     "variantes": {
      "blanco": "blanco",
      "crema": "crema",
@@ -575,6 +575,238 @@
     "aprobada": false,
     "origen": "Reconstruido de una foto; forma corregida contra su contorno",
     "elemento": "muvitt-visor3d-capas"
+   }
+  },
+  "cl2": {
+   "referencia": "verde-claro",
+   "colores": {
+    "verde-claro": {
+     "giro": {
+      "patron": "assets/experimental/cl2/giro/verde-claro/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       840
+      ],
+      "tam": [
+       840,
+       672
+      ],
+      "caja": [
+       22,
+       78,
+       795,
+       551
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/cl2/reconstruccion.glb?v=178ca16d03",
+    "visor": "assets/experimental/visor3d.js?v=4e4056a5a0",
+    "variantes": {
+     "verde-claro": "verde-claro"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
+   }
+  },
+  "fold-cargo": {
+   "referencia": "azul",
+   "colores": {
+    "azul": {
+     "giro": {
+      "patron": "assets/experimental/fold-cargo/giro-capas/azul/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       143,
+       201,
+       674,
+       400
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/fold-cargo/capas.glb",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
+    "elemento": "muvitt-visor3d-capas",
+    "fov": 30,
+    "variantes": {
+     "azul": "azul"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
+   }
+  },
+  "crussier": {
+   "referencia": "referencia",
+   "colores": {
+    "referencia": {
+     "giro": {
+      "patron": "assets/experimental/crussier/giro-capas/referencia/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       147,
+       184,
+       666,
+       440
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/crussier/capas.glb",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
+    "elemento": "muvitt-visor3d-capas",
+    "fov": 30,
+    "variantes": {
+     "referencia": "foto"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
+   }
+  },
+  "gt80": {
+   "referencia": "referencia",
+   "colores": {
+    "referencia": {
+     "giro": {
+      "patron": "assets/experimental/gt80/giro-capas/referencia/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       178,
+       182,
+       604,
+       436
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gt80/capas.glb",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
+    "elemento": "muvitt-visor3d-capas",
+    "fov": 30,
+    "variantes": {
+     "referencia": "referencia"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
+   }
+  },
+  "k7": {
+   "referencia": "rojo",
+   "colores": {
+    "rojo": {
+     "giro": {
+      "patron": "assets/experimental/k7/giro-capas/rojo/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       149,
+       184,
+       660,
+       433
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/k7/capas.glb",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
+    "elemento": "muvitt-visor3d-capas",
+    "fov": 30,
+    "variantes": {
+     "rojo": "referencia"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
+   }
+  },
+  "gt60": {
+   "referencia": "blanco",
+   "colores": {
+    "blanco": {
+     "giro": {
+      "patron": "assets/experimental/gt60/giro-capas/blanco/{n}.webp",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       125,
+       157,
+       711,
+       472
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Reconstrucción de referencia"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gt60/capas.glb",
+    "visor": "assets/experimental/visor3d-capas.js?v=ff6b3d0197",
+    "elemento": "muvitt-visor3d-capas",
+    "fov": 30,
+    "variantes": {
+     "blanco": "foto"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstrucción de referencia"
    }
   }
  }

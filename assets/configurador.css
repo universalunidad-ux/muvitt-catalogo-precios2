@@ -78,3 +78,9 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{poin
 .cfg-colores button::before{width:28px;height:28px}
 .cfg-nota{font-size:13px}
 }
+
+/* Compact glyphs, 44px touch targets. */
+.cfg-modos,.cfg-zoom button{box-shadow:0 3px 12px #0a162819;background:#fffffff5}
+.cfg-modos svg,.cfg-reiniciar svg{width:19px;height:19px}
+.cfg-zoom{gap:4px}
+.cfg-modos{right:calc(var(--orilla) + 48px)}

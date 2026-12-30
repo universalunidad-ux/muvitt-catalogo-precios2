@@ -4,8 +4,8 @@
 const VS = 'attribute vec3 p;attribute vec2 t;uniform mat4 m;varying vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}';
 const FS = 'precision mediump float;varying vec2 v;uniform sampler2D s;uniform float piso;void main(){if(piso>.5){vec2 q=v*2.-1.;float a=.42*pow(max(0.,1.-dot(q,q)),1.6);gl_FragColor=vec4(vec3(.04,.06,.1)*a,a);}else gl_FragColor=vec4(texture2D(s,v).rgb,1.);}';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-export async function leerGLB(url) {
-  const r = await fetch(url); if (!r.ok) throw Error(r.status);
+export async function leerGLB(url, signal) {
+  const r = await fetch(url, { signal }); if (!r.ok) throw Error(r.status);
   const b = await r.arrayBuffer(), d = new DataView(b); if (d.getUint32(0, true) !== 0x46546C67) throw Error('no es GLB');
   const n = d.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
   const vista = i => { const w = g.bufferViews[i]; return [o + (w.byteOffset || 0), w.byteLength]; };
@@ -26,7 +26,7 @@ class Visor extends HTMLElement {
       this.girar(-dx * .4, dy * .25);
     });
     for (const t of ['pointerup', 'pointercancel']) this.addEventListener(t, e => { dedos.delete(e.pointerId); sep = 0; });
-    new ResizeObserver(() => this.pintar()).observe(this);
+    this.resize = new ResizeObserver(() => this.pintar()); this.resize.observe(this);
   }
   set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), () => this.dispatchEvent(new Event('error'))); }
   set cameraOrbit(_) { const c = this.malla.extras?.camara; this.az = c?.acimut ?? 43.64; this.el = 3; this.dist = this.lejos; this.pintar(); }
@@ -38,7 +38,11 @@ class Visor extends HTMLElement {
   set angulo(g) { this.az = (this.malla?.extras?.camara?.acimut ?? 43.64) + g; this.pintar(); }
   acercar(f) { this.dist = lim(this.dist / f, this.lejos * .39, this.lejos * 1.17); this.pintar(); }
   async cargar(u) {
-    const m = this.malla = await leerGLB(u), esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+    this.request = new AbortController();
+    const m = await leerGLB(u, this.request.signal);
+    if (!this.isConnected) { m.imagenes.forEach(im => im.close()); throw Error('Vista cerrada'); }
+    this.malla = m;
+    const esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');
     if (esc) { this.centro = esc.centro; this.dist = this.lejos = esc.distancia; } /* productos que no miden como una moto */
     const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(pr, h); }
@@ -49,17 +53,27 @@ class Visor extends HTMLElement {
     for (const [n, d, k] of [['p', P, 3], ['t', UV, 2]]) { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, 0); }
     this.primero = N; this.uP = gl.getUniformLocation(pr, 'piso');
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW);
-    this.tex = m.imagenes.map(im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); for (const [a, b] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + a], gl[b]); return t; });
+    this.tex = m.imagenes.map(im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); for (const [a, b] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + a], gl[b]); im.close(); return t; });
     this.uM = gl.getUniformLocation(pr, 'm'); gl.enable(gl.DEPTH_TEST); this.variantName = m.nombres[0];
   }
-  disconnectedCallback() { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; }
+  disconnectedCallback() { this.request?.abort(); this.resize.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; this.malla = this.tex = null; }
   pintar(w = Math.round(this.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(this.clientHeight * Math.min(devicePixelRatio, 2))) {
-    const gl = this.gl; if (!gl || !w || !h) return; if (this.lienzo.width !== w || this.lienzo.height !== h) { this.lienzo.width = w; this.lienzo.height = h; }
+    const gl = this.gl; if (!gl || !this.uM || !w || !h) return; if (this.lienzo.width !== w || this.lienzo.height !== h) { this.lienzo.width = w; this.lienzo.height = h; }
     /* acimut 0 = de frente; 90 = lado izquierdo del vehículo (el que muestra la foto) */
+    this.dispatchEvent(new Event('camera-change'));
+    // Project into the same centered frame as the corresponding 360 sequence.
+    const fit = this.frame;
+    const [x0,y0,cw,ch] = fit?.caja || [0,0,1,1];
+    const [fw,fh] = fit?.tam || [1,1];
+    const scale = fit ? Math.min(this.clientWidth*.86/cw, this.clientHeight*.86/ch, 1.35) : 1;
     const a = this.az * Math.PI / 180, e = this.el * Math.PI / 180, D = this.dist, d = [-Math.cos(e) * Math.cos(a), -Math.sin(e), Math.cos(e) * Math.sin(a)], r = [-Math.sin(a), 0, -Math.cos(a)];
     const u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]], o = this.centro.map((c, i) => c - d[i] * D);
-    const s = 1 / Math.tan(this.fov * Math.PI / 360), asp = w / h, k = Math.min(1, asp / 1.25), n = .1, f = 20, dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], fila = (v, q) => [...v.map(x => x * q), -dot(v, o) * q];
+    const s = 1 / Math.tan(this.fov * Math.PI / 360), asp = w / h, k = fit ? scale*fh/this.clientHeight : Math.min(1, asp / 1.25), n = .1, f = 20, dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], fila = (v, q) => [...v.map(x => x * q), -dot(v, o) * q];
     const X = fila(r, s * k / asp), Y = fila(u, s * k), Z = fila(d, 1), c = (f + n) / (f - n), g = -2 * f * n / (f - n), m = [];
+    if (fit) for (let i=0;i<4;i++) {
+      X[i] += (fw-2*x0-cw)*scale/this.clientWidth*Z[i];
+      Y[i] -= (fh-2*y0-ch)*scale/this.clientHeight*Z[i];
+    }
     for (let i = 0; i < 4; i++) m.push(X[i], Y[i], Z[i] * c + (i === 3 ? g : 0), Z[i]);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(this.uM, false, m); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(this.uP, 1); gl.drawArrays(gl.TRIANGLE_FAN, this.primero, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(this.uP, 0); const vi = this.malla.extras?.vidrio, total = vi ? vi.desde : this.malla.I.length; gl.drawElements(gl.TRIANGLES, total, gl.UNSIGNED_INT, 0);
     if (vi) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, vi.alfa); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, vi.cuenta, gl.UNSIGNED_INT, vi.desde * 4); gl.depthMask(true); gl.disable(gl.BLEND); } /* parabrisas translúcidos */
