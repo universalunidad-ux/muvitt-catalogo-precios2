@@ -1,577 +1,581 @@
 {
-  "vehiculos": {
-    "gb60": {
-      "colores": {
-        "blanco": {
-          "foto": {
-            "src": "assets/experimental/gb60/blanco.webp",
-            "tam": [
-              901,
-              871
-            ],
-            "caja": [
-              51,
-              39,
-              761,
-              740
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gb60.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb60/giro/blanco/{n}.webp",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              74,
-              110,
-              812,
-              578
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb60/reconstruccion.glb"
-          }
-        },
-        "verde": {
-          "foto": {
-            "src": "assets/experimental/gb60/verde.webp",
-            "tam": [
-              901,
-              871
-            ],
-            "caja": [
-              51,
-              39,
-              761,
-              740
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gb60.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb60/giro/verde/{n}.webp",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              74,
-              110,
-              812,
-              578
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb60/reconstruccion.glb"
-          }
-        },
-        "negro": {
-          "foto": {
-            "src": "assets/experimental/gb60/negro.webp",
-            "tam": [
-              901,
-              871
-            ],
-            "caja": [
-              51,
-              39,
-              761,
-              740
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gb60.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb60/giro/negro/{n}.webp",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              74,
-              110,
-              812,
-              578
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb60/reconstruccion.glb"
-          }
-        },
-        "beige": {
-          "giro": {
-            "patron": "assets/experimental/gb60/giro/beige/{n}.webp",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              74,
-              110,
-              812,
-              578
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb60/reconstruccion.glb"
-          }
-        }
-      },
-      "modelo3d": {
-        "src": "assets/experimental/gb60/reconstruccion.glb",
-        "visor": "assets/experimental/visor3d.js",
-        "variantes": {
-          "blanco": "blanco",
-          "verde": "verde",
-          "negro": "negro",
-          "beige": "beige"
-        },
-        "experimental": true,
-        "aprobada": false,
-        "origen": "Reconstruido de vehicle-gb60.webp"
-      }
+ "vehiculos": {
+  "gb60": {
+   "colores": {
+    "blanco": {
+     "foto": {
+      "src": "assets/experimental/gb60/blanco.webp",
+      "tam": [
+       901,
+       871
+      ],
+      "caja": [
+       51,
+       39,
+       761,
+       740
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gb60.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb60/giro-capas/blanco/{n}.webp?v=59586ee5",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       74,
+       108,
+       813,
+       580
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb60/capas.glb"
+     }
     },
-    "gt12": {
-      "colores": {
-        "blanco": {
-          "giro": {
-            "patron": "assets/experimental/gt12/giro/blanco/{n}.webp?v=64329355",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              97,
-              91,
-              767,
-              607
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt12/reconstruccion.glb"
-          }
-        },
-        "azul-grisaceo": {
-          "foto": {
-            "src": "assets/experimental/gt12/azul-grisaceo.webp?v=621544fa",
-            "tam": [
-              855,
-              926
-            ],
-            "caja": [
-              20,
-              20,
-              815,
-              882
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de auth-gt12.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gt12/giro/azul-grisaceo/{n}.webp?v=56bcd812",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              97,
-              91,
-              767,
-              607
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt12/reconstruccion.glb"
-          }
-        },
-        "negro": {
-          "foto": {
-            "src": "assets/experimental/gt12/negro.webp?v=d33e40e7",
-            "tam": [
-              855,
-              926
-            ],
-            "caja": [
-              20,
-              20,
-              815,
-              882
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de auth-gt12.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gt12/giro/negro/{n}.webp?v=5bf28b2f",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              97,
-              91,
-              767,
-              607
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt12/reconstruccion.glb"
-          }
-        }
-      },
-      "modelo3d": {
-        "src": "assets/experimental/gt12/reconstruccion.glb?v=518c4d06",
-        "visor": "assets/experimental/visor3d.js",
-        "variantes": {
-          "blanco": "blanco",
-          "azul-grisaceo": "azul-grisaceo",
-          "negro": "negro"
-        },
-        "experimental": true,
-        "aprobada": false,
-        "origen": "Reconstruido de auth-gt12.webp"
-      }
+    "verde": {
+     "foto": {
+      "src": "assets/experimental/gb60/verde.webp",
+      "tam": [
+       901,
+       871
+      ],
+      "caja": [
+       51,
+       39,
+       761,
+       740
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gb60.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb60/giro-capas/verde/{n}.webp?v=c119b6c2",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       74,
+       108,
+       813,
+       580
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb60/capas.glb"
+     }
     },
-    "gt70": {
-      "colores": {
-        "rojo": {
-          "giro": {
-            "patron": "assets/experimental/gt70/giro/rojo/{n}.webp?v=6a7b3e4d",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              40,
-              91,
-              879,
-              606
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt70/reconstruccion.glb"
-          }
-        },
-        "gris": {
-          "foto": {
-            "src": "assets/experimental/gt70/gris.webp?v=9e2205d3",
-            "tam": [
-              852,
-              941
-            ],
-            "caja": [
-              20,
-              20,
-              812,
-              897
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gt70.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gt70/giro/gris/{n}.webp?v=57f241d7",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              40,
-              91,
-              879,
-              606
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt70/reconstruccion.glb"
-          }
-        },
-        "azul": {
-          "foto": {
-            "src": "assets/experimental/gt70/azul.webp?v=fb139cf6",
-            "tam": [
-              852,
-              941
-            ],
-            "caja": [
-              20,
-              20,
-              812,
-              897
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gt70.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gt70/giro/azul/{n}.webp?v=e1ed9d1c",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              40,
-              91,
-              879,
-              606
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt70/reconstruccion.glb"
-          }
-        },
-        "naranja": {
-          "foto": {
-            "src": "assets/experimental/gt70/naranja.webp?v=9a1eca7d",
-            "tam": [
-              852,
-              941
-            ],
-            "caja": [
-              20,
-              20,
-              812,
-              897
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de vehicle-gt70.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gt70/giro/naranja/{n}.webp?v=f9bf3de4",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              40,
-              91,
-              879,
-              606
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gt70/reconstruccion.glb"
-          }
-        }
-      },
-      "modelo3d": {
-        "src": "assets/experimental/gt70/reconstruccion.glb?v=61c28c10",
-        "visor": "assets/experimental/visor3d.js",
-        "variantes": {
-          "rojo": "rojo",
-          "gris": "gris",
-          "azul": "azul",
-          "naranja": "naranja"
-        },
-        "experimental": true,
-        "aprobada": false,
-        "origen": "Reconstruido de vehicle-gt70.webp"
-      }
+    "negro": {
+     "foto": {
+      "src": "assets/experimental/gb60/negro.webp",
+      "tam": [
+       901,
+       871
+      ],
+      "caja": [
+       51,
+       39,
+       761,
+       740
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gb60.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb60/giro-capas/negro/{n}.webp?v=3b3c8985",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       74,
+       108,
+       813,
+       580
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb60/capas.glb"
+     }
     },
-    "gb18": {
-      "colores": {
-        "blanco": {
-          "giro": {
-            "patron": "assets/experimental/gb18/giro/blanco/{n}.webp?v=83751d13",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              42,
-              99,
-              876,
-              602
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb18/reconstruccion.glb"
-          }
-        },
-        "crema": {
-          "foto": {
-            "src": "assets/experimental/gb18/crema.webp?v=95fe04ca",
-            "tam": [
-              940,
-              937
-            ],
-            "caja": [
-              20,
-              20,
-              900,
-              886
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de auth-gb18.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb18/giro/crema/{n}.webp?v=842d4056",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              42,
-              99,
-              876,
-              602
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb18/reconstruccion.glb"
-          }
-        },
-        "verde-oliva": {
-          "foto": {
-            "src": "assets/experimental/gb18/verde-oliva.webp?v=bf078c16",
-            "tam": [
-              940,
-              937
-            ],
-            "caja": [
-              20,
-              20,
-              900,
-              886
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de auth-gb18.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb18/giro/verde-oliva/{n}.webp?v=f28e3860",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              42,
-              99,
-              876,
-              602
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb18/reconstruccion.glb"
-          }
-        },
-        "negro": {
-          "foto": {
-            "src": "assets/experimental/gb18/negro.webp?v=f6ff5fee",
-            "tam": [
-              940,
-              937
-            ],
-            "caja": [
-              20,
-              20,
-              900,
-              886
-            ],
-            "simulacion": true,
-            "aprobada": false,
-            "origen": "Recoloreado de auth-gb18.webp"
-          },
-          "giro": {
-            "patron": "assets/experimental/gb18/giro/negro/{n}.webp?v=13d8d19e",
-            "cuadros": 24,
-            "anchos": [
-              960
-            ],
-            "tam": [
-              960,
-              768
-            ],
-            "caja": [
-              42,
-              99,
-              876,
-              602
-            ],
-            "experimental": true,
-            "aprobada": false,
-            "origen": "Vistas de gb18/reconstruccion.glb"
-          }
-        }
-      },
-      "modelo3d": {
-        "src": "assets/experimental/gb18/reconstruccion.glb?v=74d7d805",
-        "visor": "assets/experimental/visor3d.js",
-        "variantes": {
-          "blanco": "blanco",
-          "crema": "crema",
-          "verde-oliva": "verde-oliva",
-          "negro": "negro"
-        },
-        "experimental": true,
-        "aprobada": false,
-        "origen": "Reconstruido de auth-gb18.webp"
-      }
+    "beige": {
+     "giro": {
+      "patron": "assets/experimental/gb60/giro-capas/beige/{n}.webp?v=5b65531e",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       74,
+       108,
+       813,
+       580
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb60/capas.glb"
+     }
     }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gb60/capas.glb?v=31dfd5c0",
+    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "variantes": {
+     "blanco": "blanco",
+     "verde": "verde",
+     "negro": "negro",
+     "beige": "beige"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstruido de una foto; forma corregida contra su contorno",
+    "elemento": "muvitt-visor3d-capas"
+   }
+  },
+  "gt12": {
+   "colores": {
+    "blanco": {
+     "giro": {
+      "patron": "assets/experimental/gt12/giro-capas/blanco/{n}.webp?v=f3be5019",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       103,
+       106,
+       754,
+       594
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt12/capas.glb"
+     }
+    },
+    "azul-grisaceo": {
+     "foto": {
+      "src": "assets/experimental/gt12/azul-grisaceo.webp?v=621544fa",
+      "tam": [
+       855,
+       926
+      ],
+      "caja": [
+       20,
+       20,
+       815,
+       882
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de auth-gt12.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gt12/giro-capas/azul-grisaceo/{n}.webp?v=cf531782",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       103,
+       106,
+       754,
+       594
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt12/capas.glb"
+     }
+    },
+    "negro": {
+     "foto": {
+      "src": "assets/experimental/gt12/negro.webp?v=d33e40e7",
+      "tam": [
+       855,
+       926
+      ],
+      "caja": [
+       20,
+       20,
+       815,
+       882
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de auth-gt12.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gt12/giro-capas/negro/{n}.webp?v=9b4d4fc6",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       103,
+       106,
+       754,
+       594
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt12/capas.glb"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gt12/capas.glb?v=3ed2a0dd",
+    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "variantes": {
+     "blanco": "blanco",
+     "azul-grisaceo": "azul-grisaceo",
+     "negro": "negro"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstruido de una foto; forma corregida contra su contorno",
+    "elemento": "muvitt-visor3d-capas"
+   }
+  },
+  "gt70": {
+   "colores": {
+    "rojo": {
+     "giro": {
+      "patron": "assets/experimental/gt70/giro-capas/rojo/{n}.webp?v=13553d93",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       81,
+       133,
+       798,
+       536
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt70/capas.glb"
+     }
+    },
+    "gris": {
+     "foto": {
+      "src": "assets/experimental/gt70/gris.webp?v=9e2205d3",
+      "tam": [
+       852,
+       941
+      ],
+      "caja": [
+       20,
+       20,
+       812,
+       897
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gt70.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gt70/giro-capas/gris/{n}.webp?v=44a3a3db",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       81,
+       133,
+       798,
+       536
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt70/capas.glb"
+     }
+    },
+    "azul": {
+     "foto": {
+      "src": "assets/experimental/gt70/azul.webp?v=fb139cf6",
+      "tam": [
+       852,
+       941
+      ],
+      "caja": [
+       20,
+       20,
+       812,
+       897
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gt70.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gt70/giro-capas/azul/{n}.webp?v=dc58b220",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       81,
+       133,
+       798,
+       536
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt70/capas.glb"
+     }
+    },
+    "naranja": {
+     "foto": {
+      "src": "assets/experimental/gt70/naranja.webp?v=9a1eca7d",
+      "tam": [
+       852,
+       941
+      ],
+      "caja": [
+       20,
+       20,
+       812,
+       897
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de vehicle-gt70.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gt70/giro-capas/naranja/{n}.webp?v=10b97a95",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       81,
+       133,
+       798,
+       536
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gt70/capas.glb"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gt70/capas.glb?v=904f255a",
+    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "variantes": {
+     "rojo": "rojo",
+     "gris": "gris",
+     "azul": "azul",
+     "naranja": "naranja"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstruido de una foto; forma corregida contra su contorno",
+    "elemento": "muvitt-visor3d-capas"
+   }
+  },
+  "gb18": {
+   "colores": {
+    "blanco": {
+     "giro": {
+      "patron": "assets/experimental/gb18/giro-capas/blanco/{n}.webp?v=1dd7b3e1",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       76,
+       130,
+       808,
+       554
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb18/capas.glb"
+     }
+    },
+    "crema": {
+     "foto": {
+      "src": "assets/experimental/gb18/crema.webp?v=95fe04ca",
+      "tam": [
+       940,
+       937
+      ],
+      "caja": [
+       20,
+       20,
+       900,
+       886
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de auth-gb18.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb18/giro-capas/crema/{n}.webp?v=69da9a9c",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       76,
+       130,
+       808,
+       554
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb18/capas.glb"
+     }
+    },
+    "verde-oliva": {
+     "foto": {
+      "src": "assets/experimental/gb18/verde-oliva.webp?v=bf078c16",
+      "tam": [
+       940,
+       937
+      ],
+      "caja": [
+       20,
+       20,
+       900,
+       886
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de auth-gb18.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb18/giro-capas/verde-oliva/{n}.webp?v=e5074ca9",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       76,
+       130,
+       808,
+       554
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb18/capas.glb"
+     }
+    },
+    "negro": {
+     "foto": {
+      "src": "assets/experimental/gb18/negro.webp?v=f6ff5fee",
+      "tam": [
+       940,
+       937
+      ],
+      "caja": [
+       20,
+       20,
+       900,
+       886
+      ],
+      "simulacion": true,
+      "aprobada": false,
+      "origen": "Recoloreado de auth-gb18.webp"
+     },
+     "giro": {
+      "patron": "assets/experimental/gb18/giro-capas/negro/{n}.webp?v=ff35ea09",
+      "cuadros": 24,
+      "anchos": [
+       960
+      ],
+      "tam": [
+       960,
+       768
+      ],
+      "caja": [
+       76,
+       130,
+       808,
+       554
+      ],
+      "experimental": true,
+      "aprobada": false,
+      "origen": "Vistas de gb18/capas.glb"
+     }
+    }
+   },
+   "modelo3d": {
+    "src": "assets/experimental/gb18/capas.glb?v=03cd91a7",
+    "visor": "assets/experimental/visor3d-capas.js?v=c84201fe",
+    "variantes": {
+     "blanco": "blanco",
+     "crema": "crema",
+     "verde-oliva": "verde-oliva",
+     "negro": "negro"
+    },
+    "experimental": true,
+    "aprobada": false,
+    "origen": "Reconstruido de una foto; forma corregida contra su contorno",
+    "elemento": "muvitt-visor3d-capas"
+   }
   }
+ }
 }

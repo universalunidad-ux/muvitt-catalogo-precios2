@@ -61,7 +61,8 @@ class Visor extends HTMLElement {
     const s = 1 / Math.tan(this.fov * Math.PI / 360), asp = w / h, k = Math.min(1, asp / 1.25), n = .1, f = 20, dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], fila = (v, q) => [...v.map(x => x * q), -dot(v, o) * q];
     const X = fila(r, s * k / asp), Y = fila(u, s * k), Z = fila(d, 1), c = (f + n) / (f - n), g = -2 * f * n / (f - n), m = [];
     for (let i = 0; i < 4; i++) m.push(X[i], Y[i], Z[i] * c + (i === 3 ? g : 0), Z[i]);
-    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(this.uM, false, m); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(this.uP, 1); gl.drawArrays(gl.TRIANGLE_FAN, this.primero, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(this.uP, 0); gl.drawElements(gl.TRIANGLES, this.malla.I.length, gl.UNSIGNED_INT, 0);
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(this.uM, false, m); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(this.uP, 1); gl.drawArrays(gl.TRIANGLE_FAN, this.primero, 4); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(this.uP, 0); const vi = this.malla.extras?.vidrio, total = vi ? vi.desde : this.malla.I.length; gl.drawElements(gl.TRIANGLES, total, gl.UNSIGNED_INT, 0);
+    if (vi) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, vi.alfa); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, vi.cuenta, gl.UNSIGNED_INT, vi.desde * 4); gl.depthMask(true); gl.disable(gl.BLEND); } /* parabrisas translúcidos */
   }
 }
 customElements.get('muvitt-visor3d') || customElements.define('muvitt-visor3d', Visor);

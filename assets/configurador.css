@@ -1,127 +1,80 @@
-/* Configurador MUVITT. Colores y tipografía del catálogo. */
-.cfg-variante{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 78%,#d3d7dd,#eceef1 55%,#f7f8f9)}
-.cfg-variante img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain}
-.cfg-tono{font-size:12px;font-weight:650;line-height:1.25;color:#3b4552}
-.cfg-tono:empty{display:none}
+/* Configurador MUVITT dentro de la tarjeta. Colores y tipografía del catálogo.
+   Izquierda: nombre, precio y ficha (sin cambios). Derecha: producto arriba, un solo selector de color debajo. */
 .badge-agotada{background:#0a1628;color:#fff;font-size:15px;letter-spacing:.08em;padding:9px 16px;border:2px solid #fff}
-.cfg-abrir{position:absolute;right:14px;bottom:14px;z-index:4;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:#0a1628;font:700 14px Inter,Arial,sans-serif;box-shadow:0 2px 12px #0a162833}
-.cfg-abrir:focus-visible{outline:3px solid #e66e16;outline-offset:2px}
-#catalog .card .content .color-select .color-option{pointer-events:auto;cursor:pointer;position:relative}
-#catalog .card .content .color-select .color-option::after{content:"";position:absolute;inset:-12px -3px}
-#catalog .card .content .color-select .color-option:focus-visible{outline:3px solid #0a1628;outline-offset:2px}
+#catalog .card .badge{z-index:5}
 
-#cfg{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;overscroll-behavior:none;background:#eceef1;color:#0a1628;font-family:Inter,Arial,Helvetica,sans-serif}
-.cfg-lienzo{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) auto / clamp(230px,22vw,340px) minmax(0,1fr);grid-template-areas:"info escena" "info pie";background:linear-gradient(#f7f8f9,#eceef1 62%,#dcdfe4 78%,#e9ebee)}
-.cfg-info{grid-area:info;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 0 24px clamp(20px,3vw,48px);min-width:0;overflow:auto;padding-top:66px}
-.cfg-info h2{margin:0;font-size:clamp(28px,3vw,46px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
-.cfg-precio{margin:-6px 0 6px;color:#b8500a;font-size:clamp(22px,2vw,30px);font-weight:800;font-variant-numeric:tabular-nums}
-.cfg-precio:empty,.cfg-versiones:empty{display:none}
-.cfg-precio.cfg-agotada{align-self:flex-start;margin:0;padding:6px 14px;border-radius:6px;background:#0a1628;color:#fff;font-size:18px}
-.cfg-versiones{display:flex;gap:8px}
-.cfg-versiones button{min-height:40px;padding:0 16px;border:1px solid #98a1ad;border-radius:999px;font-size:14px;font-weight:650}
-.cfg-versiones button[aria-pressed=true]{background:#0a1628;border-color:#0a1628;color:#fff}
-.cfg-specs{display:grid;grid-template-columns:auto auto;justify-content:start;gap:18px 28px;margin:0}
-.cfg-specs dt{display:flex;align-items:center;gap:5px;font-size:13px;color:#4d5764;white-space:nowrap}
-.cfg-specs dt svg{width:15px;height:15px;color:#d8660e}
-.cfg-specs dd{margin:3px 0 0;font-size:19px;font-weight:750;letter-spacing:-.01em;white-space:nowrap}
-.cfg-escena{grid-area:escena;position:relative;overflow:hidden;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
-.cfg-escena{outline:0}
-.cfg-teclado .cfg-escena:focus{outline:3px solid #e66e16;outline-offset:-5px}
-.cfg-escena[data-modo=giro]{cursor:ew-resize}
-.cfg-escena.cfg-cerca{cursor:grab}
+/* ---------- Franja de color ---------- */
+#catalog .card{--pie:0px}
+#catalog .card.cfg-con-pie{--pie:102px}
+.cfg-pie{position:absolute;left:var(--rail);right:0;bottom:0;height:var(--pie);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;padding:4px 16px 8px;background:linear-gradient(#e4e7ea,#eceef1 40%);color:#0a1628;font-family:Inter,Arial,Helvetica,sans-serif}
+.cfg-colores{display:flex;gap:4px}
+.cfg-colores button{width:52px;height:52px;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
+.cfg-colores button::before{content:"";width:36px;height:36px;border-radius:50%;background:var(--muestra);border:1px solid #0a162840;box-shadow:0 0 0 3px #eceef1,0 0 0 4px transparent;transition:box-shadow .18s}
+.cfg-colores button[aria-checked=true]::before{box-shadow:0 0 0 3px #eceef1,0 0 0 6px #e66e16}
+.cfg-nota{margin:0;min-height:1.4em;font-size:15px;line-height:1.4;font-weight:600;text-align:center}
+.cfg-nota.cfg-simulada{color:#a33f00}
+
+/* La foto de la tarjeta se recorre a la zona que deja libre la franja. */
+#catalog .card.cfg-con-pie .vehicle-stage{height:calc(100% - var(--pie));align-self:flex-start}
+#catalog .card.cfg-con-pie>.photo{top:calc(var(--pie) / -2);max-height:calc(100% - var(--pie))}
+#catalog .card.cfg-con-pie::before{margin-bottom:calc(var(--pie) / 2)}
+#catalog .card.cfg-con-pie::after{margin-top:calc(var(--pie) / -2)}
+#catalog.wide .card.cfg-con-pie>.photo{top:0;height:calc(100% - var(--pie));align-self:flex-start}
+#catalog.wide .card.cfg-con-pie::before{margin-bottom:0}
+
+/* ---------- Visor: solo existe en la tarjeta visible ---------- */
+#cfg{position:absolute;left:var(--rail);right:0;top:0;bottom:0;z-index:4;pointer-events:none;color:#0a1628;font-family:Inter,Arial,Helvetica,sans-serif;--orilla:max(18px,env(safe-area-inset-right))}
+#cfg>*{pointer-events:auto}
+#cfg [hidden]{display:none}
+.cfg-escena{position:absolute;inset:0 0 var(--pie);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;container-type:size;outline:0;background:linear-gradient(#f7f8f9,#eceef1 72%,#dcdfe4 92%,#e4e7ea)}
+/* En fotografía sin acercar, deslizar cambia de modelo. */
+.cfg-cine .cfg-escena,.cfg-escena[data-modo=foto]{touch-action:pan-y}
+.cfg-escena.cfg-cerca{touch-action:none;cursor:grab}
 .cfg-escena.cfg-cerca:active{cursor:grabbing}
+.cfg-cine .cfg-escena{background:none}
+.cfg-cine .cfg-marca{display:none}
+.cfg-escena[data-modo=giro]{cursor:ew-resize}
+.cfg-teclado .cfg-escena:focus-visible{box-shadow:inset 0 0 0 3px #0a1628,inset 0 0 0 5px #fff}
 /* El nombre detrás del vehículo, como en el catálogo impreso. */
 .cfg-marca{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;font-weight:900;font-size:min(62cqh,calc(118cqw / var(--letras)));line-height:1;letter-spacing:-.04em;white-space:pre;color:#c9ced5;pointer-events:none}
 .cfg-marca b{font-weight:inherit;color:#f58233}
 .cfg-vista{position:absolute;inset:0;transform-origin:center}
 .cfg-capa{position:absolute;max-width:none;pointer-events:none}
 .cfg-completa{inset:0;width:100%;height:100%;object-fit:contain}
-model-viewer.cfg-capa,muvitt-visor3d.cfg-capa{pointer-events:auto}
-.cfg-aviso{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#0a1628;color:#fff;font-size:13px;font-weight:600;pointer-events:none}
-.cfg-pie{grid-area:pie;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 26px}
-.cfg-colores{display:flex;gap:4px}
-.cfg-colores button{width:52px;height:52px;padding:0;border-radius:50%;background:none;display:grid;place-items:center}
-.cfg-colores button::before{content:"";width:36px;height:36px;border-radius:50%;background:var(--muestra);border:1px solid #0a162840;box-shadow:0 0 0 3px #eceef1,0 0 0 4px transparent;transition:box-shadow .18s}
-.cfg-colores button[aria-checked=true]::before{box-shadow:0 0 0 3px #eceef1,0 0 0 6px #e66e16}
-.cfg-colores button:focus-visible{outline:2px solid #0a1628;outline-offset:0}
-.cfg-nota{margin:0;min-height:1.4em;font-size:15px;line-height:1.4;font-weight:600;text-align:center}
-.cfg-nota.cfg-simulada{color:#a33f00}
-.cfg-zoom{position:absolute;right:18px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-/* A la izquierda del acercamiento, centrado entre + y −. */
-.cfg-modos{position:absolute;right:72px;bottom:129px;transform:translateY(50%);display:flex;flex-direction:column;gap:2px;padding:3px;border:1px solid #c5cad1;border-radius:24px;background:#fff}
-.cfg-modos[hidden]{display:none}
-.cfg-modos button{min-width:48px;height:32px;padding:0 6px;border-radius:18px;background:none;color:#0a1628;font-size:13px;font-weight:700}
+model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{pointer-events:auto}
+.cfg-aviso{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#0a1628;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+
+/* Abajo a la derecha: modos en vertical y, a su lado, acercamiento y reinicio. */
+.cfg-zoom{position:absolute;right:var(--orilla);bottom:14px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.cfg-zoom button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #c5cad1;background:#fff;color:#0a1628;font-size:20px;font-weight:600;line-height:1}
+.cfg-modos{position:absolute;right:calc(var(--orilla) + 54px);bottom:14px;z-index:2;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;height:144px;padding:3px;border:1px solid #c5cad1;border-radius:26px;background:#fff}
+.cfg-modos button{position:relative;display:grid;place-items:center;flex:1 1 0;width:44px;min-height:0;padding:0;border-radius:22px;background:none;color:#0a1628}
+.cfg-modos:not(:has(:nth-child(3))){height:98px}
 .cfg-modos button[aria-checked=true]{background:#0a1628;color:#fff}
-.cfg-modos .cfg-exp::after{content:"";display:inline-block;width:6px;height:6px;margin-left:4px;border-radius:50%;background:#e66e16;vertical-align:2px}
-.cfg-volver{position:absolute;left:clamp(14px,2.6vw,42px);top:18px;min-height:44px;padding:0 10px 0 6px;border-radius:999px;background:none;color:#4d5764;font-size:14px;font-weight:600}
-.cfg-volver:hover{color:#0a1628;text-decoration:underline;text-underline-offset:3px}
-.cfg-zoom[hidden]{display:none}
-.cfg-zoom button,.cfg-cerrar{min-width:44px;height:44px;border-radius:999px;border:1px solid #c5cad1;background:#fff;font-size:20px;font-weight:600}
-.cfg-zoom .cfg-reiniciar{margin-top:8px;padding:0 14px;font-size:14px}
-.cfg-cerrar{position:absolute;right:18px;top:18px;font-size:26px;line-height:1}
-#cfg button:focus-visible{outline:3px solid #0a1628;outline-offset:2px}
+.cfg-modos .cfg-exp::after{content:"";position:absolute;right:6px;top:6px;width:6px;height:6px;border-radius:50%;background:#e66e16}
+#cfg button:focus-visible,.cfg-colores button:focus-visible{outline:3px solid #0a1628;outline-offset:2px}
+@media(hover:hover){.cfg-zoom button:hover,.cfg-modos button:not([aria-checked=true]):hover{background:#e9ecf0}}
 @media(prefers-reduced-motion:reduce){.cfg-colores button::before{transition:none}}
 
-/* Ventana angosta que no es teléfono girado: una columna. */
-@media(max-width:760px) and (min-height:561px) and (not ((orientation:portrait) and (any-pointer:coarse) and (max-width:820px))){
-.cfg-lienzo{grid-template:auto minmax(0,1fr) auto auto / minmax(0,1fr);grid-template-areas:"info" "escena" "pie" "zoom"}
-.cfg-info{padding:62px 74px 0 18px;gap:8px}
-.cfg-volver{left:8px;top:14px}
-.cfg-specs{grid-template-columns:repeat(3,auto);gap:8px 20px}
-.cfg-specs dd{font-size:15px}
-.cfg-zoom{grid-area:zoom;position:static;flex-direction:row;align-items:center;justify-content:center;padding-bottom:14px}
-.cfg-zoom .cfg-reiniciar{margin-top:0}
-.cfg-modos{right:auto;left:calc(50% - 106px);bottom:36px;transform:translate(-100%,50%);flex-direction:row}
-.cfg-pie{padding-bottom:10px}
-}
 /* Teléfono: apaisado, o en vertical con el mismo lienzo girado del catálogo. */
 @media(max-height:560px),(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){
-.cfg-lienzo{grid-template-columns:205px minmax(0,1fr) 84px;grid-template-areas:"info escena ." "info pie ."}
-.cfg-lienzo.cfg-con-modos{grid-template-columns:205px minmax(0,1fr) 122px}
-.cfg-info{gap:8px;padding:46px 0 8px max(14px,env(safe-area-inset-left))}
-.cfg-volver{left:max(6px,env(safe-area-inset-left));top:4px;font-size:12px}
-.cfg-modos{right:60px;bottom:115px}
-.cfg-info h2{font-size:24px}
-.cfg-precio{margin:-3px 0 2px;font-size:20px}
-.cfg-precio.cfg-agotada{font-size:15px;padding:4px 10px}
-.cfg-specs{gap:8px 16px}
-.cfg-specs dt{font-size:11px}
-.cfg-specs dd{margin-top:1px;font-size:15px}
-.cfg-versiones button{min-height:36px;padding:0 12px;font-size:13px}
-.cfg-pie{gap:0;padding:0 0 8px}
-.cfg-colores button{width:44px;height:44px}
-.cfg-colores button::before{width:28px;height:28px}
-.cfg-nota{font-size:12px}
-.cfg-zoom{right:10px;bottom:10px}
-.cfg-tono{font-size:10px}
-.cfg-zoom .cfg-reiniciar{padding:0 10px;font-size:12px}
-.cfg-cerrar{right:10px;top:10px}
-.cfg-aviso{font-size:11px;padding:4px 10px}
-.cfg-abrir{right:8px;bottom:8px;padding:0 14px;font-size:12px}
+#catalog .card.cfg-con-pie{--pie:64px}
+#cfg{--orilla:max(8px,env(safe-area-inset-right))}
+.cfg-pie{gap:0;padding:0 106px 4px}
+.cfg-colores{gap:0}
+.cfg-colores button{width:44px;height:42px}
+.cfg-colores button::before{width:27px;height:27px}
+.cfg-nota{font-size:12px;min-height:1.3em;line-height:1.3}
+.cfg-zoom,.cfg-modos{bottom:8px}
+.cfg-modos{right:calc(var(--orilla) + 50px)}
+.cfg-aviso{font-size:11px;padding:4px 10px;bottom:4px}
 .badge-agotada{font-size:13px;padding:7px 12px}
 }
-@media(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){
-.cfg-lienzo{inset:auto;top:0;left:0;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}
-}
-
-
-/* PRECIOS2_UNIFIED_CONTROLS */
-#cfg .cfg-modos:not([hidden]){
- z-index:10;
-}
-#cfg .cfg-zoom{
- z-index:10;
- right:max(18px,env(safe-area-inset-right));
-}
-#cfg .cfg-cerrar{
- z-index:11;
- right:max(18px,env(safe-area-inset-right));
-}
-#cfg .cfg-escena:not(:focus-visible){
- outline:none;
-}
-@media(min-width:761px) and (min-height:561px){
- #cfg .cfg-modos{
-  right:90px;
- }
+/* Ventana angosta de computadora: la franja sube para que los controles no tapen los colores. */
+@media(max-width:760px) and (min-height:561px) and (not ((orientation:portrait) and (any-pointer:coarse) and (max-width:820px))){
+#cfg{--orilla:8px}
+.cfg-zoom,.cfg-modos{bottom:calc(var(--pie) + 8px)}
+.cfg-colores button{width:40px;height:44px}
+.cfg-colores button::before{width:28px;height:28px}
+.cfg-nota{font-size:13px}
 }

@@ -1,5 +1,5 @@
-/* Configurador MUVITT: un solo visor para todos los modelos.
-   Nombre, precio, especificaciones, colores y existencia se leen de la tarjeta del catálogo.
+/* Configurador MUVITT dentro de la tarjeta: un solo visor, que vive en la tarjeta visible y se libera al salir de ella.
+   Mientras nadie elige color ni modo se ve la foto original de la tarjeta; no se descarga nada más.
    Las imágenes salen de configurador.json, que mantiene fuente/ingesta.py. Sin manifiesto se usa la foto de la tarjeta. */
 (() => {
 'use strict';
@@ -9,7 +9,12 @@ const params = new URLSearchParams(location.search);
 /* Las simulaciones viven fuera del sitio y solo se ven en local con ?lab=1. */
 const lab = true;
 const GIROS = [12, 24, 36], ZOOM_MAX = 4;
-const MODOS = { foto: ['Foto', 'Fotografía'], giro: ['360°', 'Giro de 360 grados'], '3D': ['3D', 'Modelo 3D interactivo'] };
+const trazo = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MODOS = {
+  foto: [trazo('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.2-5.2 3.3 3.3 3-3L20.5 18"/>'), 'Fotografía'],
+  giro: [trazo('<path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2"/><path d="M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2"/><path d="M20.5 19.5v-4.7h-4.7"/>'), 'Giro de 360 grados'],
+  '3D': [trazo('<path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="m4.2 7.5 7.8 4.5 7.8-4.5M12 12v9"/>'), 'Modelo 3D interactivo'] };
+const REINICIAR = trazo('<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7"/><path d="M4.5 4.2v4.5H9"/>');
 const girado = matchMedia('(orientation:portrait) and (any-pointer:coarse) and (max-width:820px)');
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -29,27 +34,23 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
       /* Lo auténtico siempre gana a lo experimental. */
       for (const [c, d] of Object.entries(v.colores)) destino.colores[c] = { ...d, ...destino.colores[c] };
       destino.modelo3d ??= v.modelo3d;
+      destino.sinColor = v.colores[v.referencia]; /* qué giro mostrar antes de elegir color */
     }
   } catch (error) { console.warn('MUVITT experimental manifest:', error); }
   return m.vehiculos;
 })();
 
 /* ---------- Interfaz ---------- */
-const dlg = el('dialog', { id: 'cfg' });
-dlg.setAttribute('aria-labelledby', 'cfg-nombre');
-dlg.innerHTML = `<div class="cfg-lienzo">
-<div class="cfg-info"><h2 id="cfg-nombre"></h2><p class="cfg-precio" aria-live="polite"></p><div class="cfg-versiones" role="group" aria-label="Versión"></div><dl class="cfg-specs"></dl></div>
-<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>
-<div class="cfg-pie"><div class="cfg-colores" role="radiogroup" aria-label="Color"></div><p class="cfg-nota" aria-live="polite"></p></div>
-<div class="cfg-zoom" role="group" aria-label="Acercamiento"><button type="button" data-z="1.5" aria-label="Acercar">+</button><button type="button" data-z="0.6667" aria-label="Alejar">−</button><button type="button" data-z="0" class="cfg-reiniciar">Reiniciar</button></div>
-<div class="cfg-modos" role="radiogroup" aria-label="Tipo de vista" hidden></div>
-<button type="button" class="cfg-volver"><span aria-hidden="true">‹</span> Volver al catálogo</button>
-<button type="button" class="cfg-cerrar" aria-label="Cerrar">×</button></div>`;
-document.body.append(dlg);
-const $ = c => dlg.querySelector(c);
-const escena = $('.cfg-escena'), vista = $('.cfg-vista'), nota = $('.cfg-nota'), aviso = $('.cfg-aviso');
+const raiz = el('div', { id: 'cfg', className: 'cfg-cine' });
+raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>
+<div class="cfg-zoom" role="group" aria-label="Acercamiento"><button type="button" data-z="1.5" aria-label="Acercar" title="Acercar">+</button><button type="button" data-z="0.6667" aria-label="Alejar" title="Alejar">−</button><button type="button" data-z="0" class="cfg-reiniciar" aria-label="Reiniciar vista" title="Reiniciar vista">${REINICIAR}</button></div>
+<div class="cfg-modos" role="radiogroup" aria-label="Tipo de vista" hidden></div>`;
+const $ = c => raiz.querySelector(c);
+const escena = $('.cfg-escena'), vista = $('.cfg-vista'), aviso = $('.cfg-aviso');
+const catalogo = document.getElementById('catalog'), rollo = document.getElementById('horizontal-scroll');
+const anotarColor = texto => { const n = card.querySelector('.cfg-nota'); if (n) n.textContent = texto; return n; };
 
-let card, datos, color, turno = 0, visor = null, abridor = null;
+let card, datos, color, turno = 0, visor = null, cine = true;
 let zoom = 1, px = 0, py = 0, angulo = 0;
 let modoPedido = null; /* modo elegido por la persona; null = el mejor modo aprobado */
 
@@ -57,6 +58,7 @@ function pintarTransformacion() {
   const limX = escena.clientWidth * (zoom - 1) / 2, limY = escena.clientHeight * (zoom - 1) / 2;
   px = limitar(px, -limX, limX); py = limitar(py, -limY, limY);
   vista.style.transform = `translate(${px}px,${py}px) scale(${zoom})`;
+  const foto = card?.querySelector('.vehicle-stage, .photo'); if (foto) foto.style.transform = cine && zoom > 1 ? vista.style.transform : ''; /* en la foto de la tarjeta se acerca ella misma */
   escena.classList.toggle('cfg-cerca', zoom > 1);
 }
 function acercar(f) { if (visor?.tresD) return f ? visor.acercar(f) : visor.reiniciar(); zoom = f ? limitar(zoom * f, 1, ZOOM_MAX) : 1; if (zoom < 1.02) zoom = 1; if (zoom === 1) px = py = 0; pintarTransformacion(); visor?.nitidez?.(); }
@@ -117,7 +119,7 @@ async function verGiro(g, vivo) {
 /* ---------- Modo C: GLB con <model-viewer> ----------
    Requiere assets/vendor/model-viewer.min.js. Solo se descarga si un modelo 3D está aprobado. */
 async function ver3d(m, vivo) {
-  const propio = lab && m.visor, etiqueta = propio ? 'muvitt-visor3d' : 'model-viewer';
+  const propio = lab && m.visor, etiqueta = propio ? m.elemento ?? 'muvitt-visor3d' : 'model-viewer';
   if (!customElements.get(etiqueta)) await import(propio ? new URL(m.visor, sitio) : new URL('vendor/model-viewer.min.js', base));
   if (!vivo()) return null;
   const v = document.createElement(etiqueta);
@@ -144,9 +146,9 @@ const valida = x => x && (x.aprobada || lab);
 /* Vuelta completa de 12, 24 o 36 cuadros, o serie parcial con sus ángulos. */
 const girable = g => valida(g) && (g.angulos ? g.angulos.length === g.cuadros && g.cuadros > 1 : GIROS.includes(g.cuadros));
 function disponibles() {
-  const c = datos.colores[color], m = datos.modelo3d, lista = [];
+  const q = color ?? datos.referencia ?? null, c = q ? datos.colores[q] : datos.sinColor, m = datos.modelo3d, lista = [];
   /* Una misma geometría sirve para todos los colores que declara en `variantes`. */
-  if (valida(m) && (!color || (m.variantes && color in m.variantes))) lista.push([ver3d, m, '3D']);
+  if (valida(m) && (!q || (m.variantes && q in m.variantes))) lista.push([ver3d, m, '3D']);
   if (girable(c?.giro)) lista.push([verGiro, c.giro, 'giro']);
   if (valida(c?.foto)) lista.push([verFoto, c.foto, 'foto']);
   const r = datos.colores[datos.referencia]?.foto || datos.foto;
@@ -161,9 +163,9 @@ const opciones = () => {
 };
 function pintarModos(actual) {
   const l = disponibles(), hay = ['foto', 'giro', '3D'].filter(m => l.some(x => x[2] === m)), caja = $('.cfg-modos'), enfocado = caja.contains(document.activeElement);
-  caja.hidden = hay.length < 2; $('.cfg-lienzo').classList.toggle('cfg-con-modos', hay.length > 1);
+  caja.hidden = hay.length < 2; raiz.classList.toggle('cfg-con-modos', hay.length > 1);
   caja.replaceChildren(...hay.map(m => {
-    const f = l.find(x => x[2] === m)[1], b = el('button', { type: 'button', textContent: m === 'giro' && f.angulos ? 'Giro' : MODOS[m][0] });
+    const f = l.find(x => x[2] === m)[1], b = el('button', { type: 'button', innerHTML: MODOS[m][0] });
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(m === actual)); b.tabIndex = m === actual ? 0 : -1; b.dataset.modo = m;
     b.setAttribute('aria-label', (m === 'giro' && f.angulos ? 'Varios ángulos' : MODOS[m][1]) + (f.experimental ? ', experimental' : '')); b.title = b.getAttribute('aria-label');
     if (f.experimental) b.classList.add('cfg-exp');
@@ -172,21 +174,28 @@ function pintarModos(actual) {
   }));
   if (enfocado) caja.querySelector('[aria-checked=true]')?.focus();
 }
-function elegirModo(m) { if (escena.dataset.modo === m) return; visor?.alSalir?.(); modoPedido = m; mostrar(); }
+function elegirModo(m) {
+  /* Tocar «Foto» cuando ya se ve la foto de estudio regresa a la foto original de la tarjeta. */
+  if (m === 'foto' && (cine || escena.dataset.modo === 'foto')) { if (!cine) elegir(null); return; }
+  if (!cine && escena.dataset.modo === m) return;
+  visor?.alSalir?.(); modoPedido = m;
+  if (color || !datos.referencia) mostrar(); else elegir(datos.referencia);
+}
 const nombreColor = c => datos.nombres[c];
 function textoNota(fuente) {
   if (fuente.ilustrativa) return 'Imagen ilustrativa';
-  if (fuente.experimental) return `${color ? nombreColor(color) + ': v' : 'V'}ista generada desde una sola foto; el lado oculto es inferido`;
-  if (fuente.simulacion) return `${nombreColor(color)}: simulación de color, no es fotografía`;
+  if (fuente.experimental) return `${color ? nombreColor(color) + ' · g' : 'G'}enerada de ${fuente.fotos > 1 ? fuente.fotos + ' fotos' : 'una foto'}; lo oculto es inferido`;
+  if (fuente.simulacion) return `${nombreColor(color)} · color simulado, no es fotografía`;
   if (fuente === datos.modelo3d) return color ? nombreColor(color) : 'Modelo 3D';
   const propia = Object.keys(datos.colores).find(c => datos.colores[c].foto === fuente || datos.colores[c].giro === fuente);
   if (!color) return 'Fotografía de referencia';
-  if (!propia) return `${nombreColor(color)}. La fotografía es de referencia`;
-  return propia === color ? nombreColor(color) : `Aún no hay fotografía en ${nombreColor(color).toLowerCase()}. Se muestra en ${nombreColor(propia).toLowerCase()}`;
+  if (!propia) return `${nombreColor(color)} · fotografía de referencia`;
+  return propia === color ? nombreColor(color) : `${nombreColor(color)} · sin fotografía aún; se muestra en ${nombreColor(propia).toLowerCase()}`;
 }
 async function mostrar() {
-  const t = ++turno, vivo = () => t === turno && dlg.open;
-  if (visor?.tresD && opciones()[0][1] === visor.fuente) { visor.variante(); nota.textContent = textoNota(visor.fuente); return; }
+  const t = ++turno, vivo = () => t === turno;
+  if (!modoPedido && (!color || opciones()[0][1] === datos.respaldo)) return verTarjeta();
+  if (visor?.tresD && opciones()[0][1] === visor.fuente) { visor.variante(); anotarColor(textoNota(visor.fuente)); anotar(); return; }
   visor?.alSalir?.();
   escena.setAttribute('aria-busy', 'true');
   let nuevo, fuente, modo;
@@ -197,16 +206,18 @@ async function mostrar() {
   if (!vivo()) return;
   escena.removeAttribute('aria-busy');
   escena.dataset.modo = modo || '';
-  nota.textContent = fuente ? textoNota(fuente) : 'Imagen no disponible';
-  nota.classList.toggle('cfg-simulada', !!(fuente?.simulacion || fuente?.experimental));
+  if (fuente === datos.respaldo) { modoPedido = null; return verTarjeta(); } /* sin nada mejor, la foto de la tarjeta */
+  const texto = fuente ? textoNota(fuente) : 'Imagen no disponible', nota = anotarColor(texto);
+  nota?.classList.toggle('cfg-simulada', !!(fuente?.simulacion || fuente?.experimental));
   aviso.hidden = modo === 'foto' || !modo;
   aviso.textContent = (fuente?.experimental ? 'Experimental · ' : modo === '3D' ? '3D · ' : '') + 'Arrastra para girar';
-  pintarModos(modo); anotar();
-  escena.setAttribute('aria-label', `${card.dataset.model}, ${nota.textContent}.${modo !== 'foto' ? ' Flechas izquierda y derecha para girar.' : ''} Teclas más y menos para acercar.`);
-  $('.cfg-zoom').hidden = !modo;
+  pintarModos(modo);
+  escena.setAttribute('aria-label', `${card.dataset.model}, ${texto}.${modo !== 'foto' ? ' Flechas izquierda y derecha para girar.' : ''} Teclas más y menos para acercar.`);
+  const venia = cine; cine = false; raiz.classList.remove('cfg-cine'); anotar();
   if (!nuevo || nuevo === visor) return;
   nuevo.fuente = fuente;
-  if (nuevo.tresD) { zoom = 1; px = py = 0; pintarTransformacion(); }
+  if (nuevo.tresD || venia) { zoom = 1; px = py = 0; } pintarTransformacion();
+  if (venia) escena.animate([{ opacity: 0 }, { opacity: 1 }], { duration: quieto.matches ? 0 : 320, easing: 'ease-out' });
   const viejos = [...vista.children].filter(x => x !== nuevo.nodo);
   visor = nuevo; visor.escalar?.();
   if (!nuevo.nodo.isConnected) vista.append(nuevo.nodo);
@@ -216,68 +227,67 @@ async function mostrar() {
   viejos.forEach(v => { v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }).finished.then(() => v.remove(), () => v.remove()); });
 }
 
-/* ---------- Datos de la tarjeta ---------- */
-function leerTarjeta() {
-  $('#cfg-nombre').textContent = card.dataset.model;
-  const agotada = 'agotada' in card.dataset, precio = card.querySelector('.mv-public-price');
-  $('.cfg-precio').textContent = agotada ? 'Agotada' : precio?.textContent.trim().replace(/\s*MXN$/, ' MXN') || '';
-  $('.cfg-precio').classList.toggle('cfg-agotada', agotada);
-  $('.cfg-specs').replaceChildren(...[...card.querySelectorAll('.spec')].map(s => s.cloneNode(true)));
-  /* Versiones de la tarjeta (GT70: grafeno o litio): el control original sigue siendo la autoridad. */
-  $('.cfg-versiones').replaceChildren(...[...card.querySelectorAll('[role=radiogroup] [role=radio]')].map(r => {
-    const b = el('button', { type: 'button', textContent: r.textContent });
-    b.setAttribute('aria-pressed', r.getAttribute('aria-checked'));
-    b.onclick = () => { const i = [...b.parentNode.children].indexOf(b); r.click(); leerTarjeta(); $('.cfg-versiones').children[i].focus(); };
-    return b;
-  }));
+/* La foto original de la tarjeta, con sus colores y controles encima. */
+function verTarjeta() {
+  visor?.alSalir?.(); visor = null; vista.replaceChildren(); cine = true; raiz.classList.add('cfg-cine');
+  escena.removeAttribute('aria-busy'); escena.dataset.modo = ''; delete escena.dataset.cuadro; aviso.hidden = true; zoom = 1; px = py = 0; pintarTransformacion();
+  const texto = color ? `${nombreColor(color)} · fotografía de referencia` : 'Elige un color'; anotarColor(texto)?.classList.remove('cfg-simulada');
+  escena.setAttribute('aria-label', `${card.dataset.model}, fotografía. Teclas más y menos para acercar.`);
+  pintarModos('foto'); anotar();
 }
-function elegir(c, enfocar) {
-  color = c;
-  dlg.querySelectorAll('.cfg-colores button').forEach((b, i) => {
+
+/* ---------- Tarjeta activa ---------- */
+function marcarColor(a, c, enfocar) {
+  if (c) a.dataset.color = c; else delete a.dataset.color;
+  a.querySelectorAll('.cfg-colores button').forEach((b, i) => {
     const si = b.dataset.color === c;
     b.setAttribute('aria-checked', String(si)); b.tabIndex = si || (!c && !i) ? 0 : -1;
     if (si && enfocar) b.focus();
   });
-  mostrar();
 }
-async function abrir(tarjeta, pedido, modo = null) {
-  abridor = document.activeElement;
-  card = tarjeta; color = null; modoPedido = modo;
-  entrar();
-  leerTarjeta();
+/* Tocar otra vez el color elegido devuelve la foto original. */
+function elegir(c, enfocar) { color = c; if (!c) modoPedido = null; marcarColor(card, c, enfocar); mostrar(); }
+/* Suelta memoria de video, cuadros y descargas en curso antes de cambiar de tarjeta. */
+function soltarTarjeta() {
+  if (!card) return;
+  turno++; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); raiz.remove(); card = null;
+}
+async function activar(tarjeta, pedido, modo = null) {
+  if (tarjeta === card && pedido === undefined) return;
+  if (tarjeta !== card) soltarTarjeta();
+  card = tarjeta; color = null; modoPedido = null; cine = true; raiz.classList.add('cfg-cine'); $('.cfg-modos').hidden = true; aviso.hidden = true; escena.dataset.modo = '';
+  escena.setAttribute('aria-label', `${card.dataset.model}, fotografía`);
   const marca = card.dataset.model.replace(/\s*-\s*/, '-'), corte = Math.ceil(marca.length / 2);
   $('.cfg-marca').replaceChildren(el('b', { textContent: marca.slice(0, corte) }), marca.slice(corte));
   $('.cfg-marca').style.setProperty('--letras', marca.length);
-  const muestras = [...card.querySelectorAll('.color-option')];
-  $('.cfg-colores').replaceChildren(...muestras.map(m => {
-    const nombre = m.getAttribute('aria-label'), b = el('button', { type: 'button', title: nombre });
-    b.dataset.color = slug(nombre); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', nombre);
-    b.style.setProperty('--muestra', m.style.getPropertyValue('--swatch'));
-    b.onclick = () => elegir(b.dataset.color);
-    return b;
-  }));
-  vista.replaceChildren(); visor = null; $('.cfg-modos').hidden = true; nota.textContent = ''; aviso.hidden = true; zoom = 1; px = py = angulo = 0; pintarTransformacion();
-  const t = ++turno;
-  dlg.showModal();
-  dlg.classList.remove('cfg-teclado'); escena.focus({ preventScroll: true });
-  const v = (await cargarManifiesto())[card.id];
-  if (t !== turno || !dlg.open) return;
+  if (raiz.parentNode !== card) card.append(raiz);
+  const t = ++turno, v = (await cargarManifiesto())[card.id];
+  if (t !== turno) return;
   const foto = card.querySelector('img.photo');
   datos = {
     colores: {}, ...v,
-    nombres: Object.fromEntries(muestras.map(m => [slug(m.getAttribute('aria-label')), m.getAttribute('aria-label')])),
+    nombres: Object.fromEntries([...card.querySelectorAll('.cfg-colores button')].map(b => [b.dataset.color, b.getAttribute('aria-label')])),
     respaldo: { src: foto.getAttribute('src'), ilustrativa: true, aprobada: true, anchos: (foto.getAttribute('srcset') || '').split(',').map(x => x.trim().split(' ')).filter(x => x[1]).map(([s, w]) => [s, parseInt(w)]) }
   };
   if (!datos.respaldo.anchos.length) datos.respaldo.anchos = null;
-  elegir(pedido in datos.nombres ? pedido : datos.referencia || null);
+  if (datos.referencia && !(datos.referencia in datos.nombres)) datos.referencia = null;
+  const c = pedido ?? card.dataset.color; color = c in datos.nombres ? c : null; modoPedido = modo;
+  if (modo && !color && datos.referencia) color = datos.referencia;
+  marcarColor(card, color); mostrar();
 }
+/* Mientras el catálogo se mueve no se carga nada; al detenerse, la tarjeta visible toma el visor. */
+let reposo = 0, tocado = false, pendiente = false; /* pendiente: una dirección con color o modo aún por abrir */
+const seguir = (ms = 140) => { clearTimeout(reposo); reposo = setTimeout(() => {
+  if (!tocado && performance.now() < 5000) colocar(); /* recién abierta, manda la dirección */
+  if (pendiente) return;
+  const a = window.mvNav.cards()[window.mvNav.current()]; if (a) activar(a); else soltarTarjeta(); }, ms); };
 
 /* ---------- Gestos ----------
    En teléfonos en vertical el lienzo está girado 90°, igual que el catálogo: el eje horizontal del lienzo es el vertical de la pantalla. */
 const ejes = (dx, dy) => girado.matches ? [dy, -dx] : [dx, dy];
 const dedos = new Map(); let separacion = 0;
 escena.addEventListener('pointerdown', e => {
-  if (e.button || visor?.tresD) return;
+  if (e.button || visor?.tresD || (cine && zoom === 1)) return;
   escena.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); separacion = 0;
 });
 escena.addEventListener('pointermove', e => {
@@ -296,129 +306,72 @@ const soltar = e => { if (dedos.delete(e.pointerId)) { separacion = 0; if (zoom 
 escena.addEventListener('pointerup', soltar);
 escena.addEventListener('pointercancel', soltar);
 escena.addEventListener('dblclick', () => { if (!visor?.tresD) acercar(zoom > 1 ? 0 : 2); });
-escena.addEventListener('wheel', e => { if (visor?.tresD) return; e.preventDefault(); acercar(Math.exp(-e.deltaY / 400)); }, { passive: false });
+/* La rueda pasa de modelo, como en todo el catálogo; pellizcar en el panel táctil (Ctrl + rueda) acerca. */
+escena.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); acercar(Math.exp(-e.deltaY / 120)); }, { passive: false });
+/* En 360°, 3D o con acercamiento, el dedo es del visor y no cambia de modelo. En la foto sí cambia de modelo. */
+const mio = () => !cine && escena.dataset.modo !== 'foto' || zoom > 1;
+for (const tipo of ['touchstart', 'touchmove', 'touchend']) escena.addEventListener(tipo, e => { if (mio()) e.stopPropagation(); }, { passive: true });
 
-$('.cfg-zoom').addEventListener('click', e => { const z = e.target.dataset.z; if (z === undefined) return; if (+z) acercar(+z); else reiniciar(); });
-$('.cfg-cerrar').addEventListener('click', salir);
-$('.cfg-volver').addEventListener('click', salir);
-/* Escape, igual que los botones; nunca a mitad de un arrastre o pellizco. */
-dlg.addEventListener('cancel', e => { e.preventDefault(); if (!dedos.size) salir(); });
-dlg.addEventListener('close', () => {
-  if (dlg.open) return; /* ya se abrió otro modelo */
-  turno++; visor = null; vista.replaceChildren(); dedos.clear();
-  regresarATarjeta();
-  enfocarOrigen();
-});
-function enfocarOrigen() { if (!dlg.open) abridor?.focus?.({ preventScroll: true }); }
+$('.cfg-zoom').addEventListener('click', e => { const z = e.target.closest('button')?.dataset.z; if (z === undefined || !datos) return; if (+z) acercar(+z); else reiniciar(); });
 
-/* ---------- Historial ----------
-   Abrir agrega una entrada: «Atrás» del navegador cierra el visor y deja el catálogo donde estaba. */
-const hash = () => '#' + [card.id, 'detalle', color, modoPedido].filter(Boolean).join('/');
-let volviendo = false, porEntrar = false;
-function entrar() {
-  if (volviendo) { porEntrar = true; return; } /* el «atrás» anterior aún no termina */
-  if (history.state?.cfg) history.replaceState({ cfg: card.id }, '', hash());
-  else { history.replaceState(history.state, '', '#' + card.id); history.pushState({ cfg: card.id }, '', hash()); }
+/* ---------- Dirección ----------
+   Mantiene color y modo en la dirección: recargar o compartirla abre la misma vista en la misma tarjeta. */
+function anotar() {
+  const extra = [color, cine ? null : modoPedido].filter(Boolean), h = '#' + (extra.length ? [card.id, 'detalle', ...extra].join('/') : card.id);
+  if (extra.length ? location.hash !== h : location.hash.includes('/')) history.replaceState(history.state, '', h);
 }
-/* Mantiene color y modo en la dirección: recargar o compartirla abre la misma vista. */
-function anotar() { if (history.state?.cfg && !volviendo) history.replaceState({ cfg: card.id }, '', hash()); }
-function salir() {
-  if (!dlg.open) return;
-  dlg.close();
-  if (history.state?.cfg && !volviendo) { volviendo = true; history.back(); }
-}
-addEventListener('popstate', e => {
-  setTimeout(enfocarOrigen, 60); /* el navegador suelta el foco al cambiar de dirección */
-  if (volviendo) { volviendo = false; if (porEntrar) { porEntrar = false; if (dlg.open) entrar(); } return; }
-  if (e.state?.cfg) desdeDireccion(); else if (dlg.open) dlg.close();
-});
 function desdeDireccion() {
   const [id, detalle, ...resto] = decodeURIComponent(location.hash.slice(1)).split('/'), a = detalle === 'detalle' && document.getElementById(id);
-  if (!a?.matches?.('#catalog > article')) return;
-  const modo = resto.find(x => x in MODOS) || null, c = resto.find(x => !(x in MODOS));
-  const lista = window.mvNav.cards();
-  if (history.state?.cfg && lista.includes(a)) { window.mvNav.goTo(lista.indexOf(a), false); return void abrir(a, c, modo); } /* recarga o «Adelante» */
-  history.replaceState(null, '', '#' + id);
-  window.mvShowProduct(a);
-  /* mvShowProduct escribe la dirección en el siguiente cuadro; se abre después. */
-  requestAnimationFrame(() => requestAnimationFrame(() => abrir(a, c, modo)));
+  if (!a?.matches?.('#catalog > article')) return false;
+  const modo = resto.find(x => x in MODOS && x !== 'foto') || null, c = resto.find(x => !(x in MODOS)) ?? null;
+  pendiente = true; window.mvShowProduct(a);
+  /* mvShowProduct mueve el catálogo y escribe la dirección en el siguiente cuadro; se activa después. */
+  requestAnimationFrame(() => requestAnimationFrame(() => { pendiente = false; colocar(); clearTimeout(reposo); activar(a, c, modo); }));
+  return true;
 }
-/* El catálogo vuelve al mismo vehículo, con el color que se dejó elegido. */
-function regresarATarjeta() {
-  const lista = window.mvNav?.cards() || [], i = lista.indexOf(card);
-  if (i >= 0 && window.mvNav.current() !== i) window.mvNav.goTo(i, false);
-  if (color && (color !== datos?.referencia || card.dataset.color)) colorear(card, color);
-}
+addEventListener('popstate', () => { if (!desdeDireccion()) seguir(0); });
 
-dlg.addEventListener('pointerdown', () => dlg.classList.remove('cfg-teclado'), true);
-dlg.addEventListener('keydown', e => {
-  dlg.classList.add('cfg-teclado');
-  e.stopPropagation(); /* las flechas del catálogo no deben moverlo por detrás */
-  const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  const enColor = e.target.closest('.cfg-colores button');
-  const enModo = e.target.closest('.cfg-modos button');
+/* El contorno de foco es solo para quien usa teclado. */
+addEventListener('pointerdown', () => raiz.classList.remove('cfg-teclado'), true);
+addEventListener('keydown', () => raiz.classList.add('cfg-teclado'), true);
+const PASO = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+catalogo.addEventListener('keydown', e => {
+  const paso = PASO[e.key], enColor = e.target.closest('.cfg-colores button'), enModo = e.target.closest('.cfg-modos button');
+  const usar = () => { e.preventDefault(); e.stopPropagation(); }; /* esa tecla no debe mover también el catálogo */
   if (enModo && paso) {
-    e.preventDefault();
-    const l = [...enModo.parentNode.children]; elegirModo(l[(l.indexOf(enModo) + paso + l.length) % l.length].dataset.modo);
+    usar(); const l = [...enModo.parentNode.children]; elegirModo(l[(l.indexOf(enModo) + paso + l.length) % l.length].dataset.modo);
   } else if (enColor && paso) {
-    e.preventDefault();
-    const lista = [...enColor.parentNode.children];
-    elegir(lista[(lista.indexOf(enColor) + paso + lista.length) % lista.length].dataset.color, true);
-  } else if (e.target === escena) {
-    if (paso && zoom > 1) { e.preventDefault(); if (/Left|Right/.test(e.key)) px -= paso * 60; else py -= paso * 60; pintarTransformacion(); }
-    else if (paso && visor?.girar && /Left|Right/.test(e.key)) { e.preventDefault(); visor.girar(paso * visor.paso); }
-    else if ('+=-0'.includes(e.key)) { e.preventDefault(); if (e.key === '0') reiniciar(); else acercar(e.key === '-' ? 1 / 1.5 : 1.5); }
+    usar(); const l = [...enColor.parentNode.children]; elegir(l[(l.indexOf(enColor) + paso + l.length) % l.length].dataset.color, true);
+  } else if (e.target === escena && datos) {
+    if (paso && zoom > 1) { usar(); if (/Left|Right/.test(e.key)) px -= paso * 60; else py -= paso * 60; pintarTransformacion(); }
+    else if (paso && visor?.girar && /Left|Right/.test(e.key)) { usar(); visor.girar(paso * visor.paso); }
+    else if ('+=-0'.includes(e.key)) { usar(); if (e.key === '0') reiniciar(); else acercar(e.key === '-' ? 1 / 1.5 : 1.5); }
   }
 });
-new ResizeObserver(() => { if (dlg.open) { visor?.escalar?.(); pintarTransformacion(); } }).observe(escena);
+new ResizeObserver(() => { if (card) { visor?.escalar?.(); pintarTransformacion(); } }).observe(escena);
 
-/* ---------- Color en la tarjeta ----------
-   Cambia la imagen en su sitio si ese color tiene fotografía; si no, lo dice y deja la imagen como estaba. */
-async function colorear(a, c) {
-  const muestras = [...a.querySelectorAll('.color-option')], m = muestras.find(x => slug(x.getAttribute('aria-label')) === c), nombre = m?.getAttribute('aria-label'), aviso = a.querySelector('.cfg-tono');
-  if (!m) return;
-  a.dataset.color = c;
-  muestras.forEach(x => x.setAttribute('aria-pressed', String(x === m)));
-  const vigente = () => a.dataset.color === c, f = (await cargarManifiesto())[a.id]?.colores[c]?.foto;
-  if (!vigente()) return;
-  const vieja = [...a.querySelectorAll('.cfg-variante')].at(-1), quitar = v => v?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: quieto.matches ? 0 : 260, fill: 'forwards' }).finished.then(() => v.remove(), () => v.remove());
-  const faltante = () => { a.querySelectorAll('.cfg-variante').forEach(quitar); aviso.textContent = `${nombre}: aún sin fotografía`; };
-  if (!valida(f)) return faltante();
-  if (vieja?.dataset.src !== f.src) {
-    const img = el('img', { alt: `${a.dataset.model} en ${nombre.toLowerCase()}`, decoding: 'async', draggable: false }), capa = el('div', { className: 'cfg-variante' }, img);
-    capa.dataset.src = f.src; img.src = ruta(f.src);
-    try { await img.decode(); } catch { if (vigente()) faltante(); return; }
-    if (!vigente()) return;
-    (vieja?.isConnected ? vieja : a.querySelector('.photo')).after(capa); acomodar(a);
-    capa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: quieto.matches ? 0 : 260, easing: 'ease-out' }).finished.catch(() => {}).then(() => { if (vigente()) a.querySelectorAll('.cfg-variante').forEach(v => v !== capa && v.remove()); });
-  }
-  aviso.textContent = f.simulacion ? `${nombre}: simulación` : nombre;
-}
-/* La imagen de color ocupa solo la zona de la foto: nombre, precio y especificaciones quedan a la vista. */
-function acomodar(a) {
-  const t = a.querySelector('.content'), x = (t.offsetLeft < a.clientWidth / 4 && t.offsetWidth < a.clientWidth * .6 ? t.offsetLeft + t.offsetWidth : 0) + 'px';
-  a.querySelectorAll('.cfg-variante').forEach(v => { v.style.left = x; });
-}
-const alCambiar = new ResizeObserver(es => es.forEach(e => acomodar(e.target)));
-function descolorear(a) {
-  delete a.dataset.color; a.querySelectorAll('.cfg-variante').forEach(v => v.remove()); a.querySelector('.cfg-tono').textContent = '';
-  a.querySelectorAll('.color-option').forEach(x => x.setAttribute('aria-pressed', 'false'));
-}
-
-/* ---------- Entrada desde el catálogo ---------- */
+/* ---------- Un solo selector de color por tarjeta, bajo el producto ---------- */
 document.querySelectorAll('#catalog > article').forEach(a => {
-  const b = el('button', { type: 'button', className: 'cfg-abrir', textContent: 'Ver a detalle' });
-  b.setAttribute('aria-label', `Ver ${a.dataset.model} a detalle`);
-  b.onclick = () => abrir(a, a.dataset.color);
-  a.append(b); alCambiar.observe(a);
-  const grupo = a.querySelector('.color-select'); if (!grupo) return;
-  grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', `Colores de ${a.dataset.model}`);
-  const tono = el('small', { className: 'cfg-tono' }); tono.setAttribute('role', 'status'); grupo.append(tono);
-  grupo.querySelectorAll('.color-option').forEach(m => {
-    m.removeAttribute('aria-hidden'); m.setAttribute('aria-pressed', 'false'); m.tabIndex = 0;
-    /* Tocar otra vez el color elegido devuelve la imagen original. */
-    m.onclick = () => { const c = slug(m.getAttribute('aria-label')); a.dataset.color === c ? descolorear(a) : colorear(a, c); };
-  });
+  const grupo = a.querySelector('.color-select'), muestras = [...(grupo?.querySelectorAll('.color-option') || [])];
+  if (muestras.length) {
+    const colores = el('div', { className: 'cfg-colores' }, ...muestras.map((m, i) => {
+      const nombre = m.getAttribute('aria-label'), b = el('button', { type: 'button', title: nombre, tabIndex: i ? -1 : 0 });
+      b.dataset.color = slug(nombre); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.setAttribute('aria-label', nombre);
+      b.style.setProperty('--muestra', m.style.getPropertyValue('--swatch'));
+      b.onclick = async () => { const c = b.dataset.color; if (a !== card || !datos) return activar(a, c); elegir(color === c && !modoPedido ? null : c); };
+      return b;
+    })), nota = el('p', { className: 'cfg-nota', textContent: 'Elige un color' });
+    colores.setAttribute('role', 'radiogroup'); colores.setAttribute('aria-label', `Colores de ${a.dataset.model}`); nota.setAttribute('aria-live', 'polite');
+    a.append(el('div', { className: 'cfg-pie' }, colores, nota)); a.classList.add('cfg-con-pie');
+  }
+  grupo?.remove();
 });
-desdeDireccion();
+rollo.addEventListener('scroll', () => seguir(), { passive: true });
+/* Filtrar u ordenar vuelve a colocar las tarjetas: el visor 3D pierde su contexto y se rehace. */
+new MutationObserver(() => { if (visor?.tresD && !visor.nodo.gl && 'gl' in visor.nodo) { visor = null; vista.replaceChildren(); mostrar(); } seguir(60); }).observe(catalogo, { childList: true });
+/* Dirección directa (#gt12): se coloca la tarjeta aquí, sin depender de que el navegador salte a tiempo. */
+const colocar = () => { const a = document.getElementById(decodeURIComponent(location.hash.slice(1)).split('/')[0]), l = window.mvNav.cards(), i = l.indexOf(a); if (i >= 0 && window.mvNav.current() !== i) window.mvNav.goTo(i, false); };
+for (const t of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(t, () => { tocado = true; }, { once: true, passive: true, capture: true });
+if (!desdeDireccion()) { colocar(); seguir(0); }
+if (document.readyState !== 'complete') addEventListener('load', () => seguir(0), { once: true });
 })();
