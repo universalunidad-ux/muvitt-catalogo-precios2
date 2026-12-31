@@ -28,13 +28,14 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
   try { m = await leer(new URL('configurador.json', base)); }
   catch { manifiesto = undefined; return {}; }
   if (lab) try {
-    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=7cc43f24fd', sitio));
+    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5000', sitio));
     for (const [id, v] of Object.entries(extra.vehiculos)) {
-      const destino = m.vehiculos[id];
+      /* M1860 SAFE COLOR MERGE */const destino=m.vehiculos[id];if(!destino)continue;destino.colores??={};
       /* Lo auténtico siempre gana a lo experimental. */
       for (const [c, d] of Object.entries(v.colores)) destino.colores[c] = { ...d, ...destino.colores[c] };
       destino.modelo3d ??= v.modelo3d;
-      destino.sinColor = v.colores[v.referencia]; /* qué giro mostrar antes de elegir color */
+      if (!destino.referencia && v.colores[v.referencia]?.foto) destino.referencia=v.referencia;
+      if(v.referencia&&v.colores?.[v.referencia])destino.sinColor=v.colores[v.referencia]; /* qué giro mostrar antes de elegir color */
     }
   } catch (error) { console.warn('MUVITT experimental manifest:', error); }
   return m.vehiculos;
@@ -48,8 +49,15 @@ raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="
 const $ = c => raiz.querySelector(c);
 const escena = $('.cfg-escena'), vista = $('.cfg-vista'), aviso = $('.cfg-aviso');
 const catalogo = document.getElementById('catalog'), rollo = document.getElementById('horizontal-scroll');
-const anotarColor = texto => { const n = card.querySelector('.cfg-nota'); if (n) n.textContent = texto; return n; };
-
+const barra = el('div', {className:'cfg-grid'}, $('.cfg-modos'), $('.cfg-zoom'));
+const modos = barra.firstChild;
+raiz.append(barra);
+const anotarColor = texto => {
+  aviso.hidden = !texto;
+  aviso.textContent = texto;
+};
+aviso.setAttribute('role','status');
+let camara;
 let card, datos, color, turno = 0, visor = null, cine = true;
 let zoom = 1, px = 0, py = 0, angulo = 0;
 let modoPedido = null; /* modo elegido por la persona; null = el mejor modo aprobado */
@@ -72,24 +80,30 @@ function pintarTransformacion() {
   escena.classList.toggle('cfg-cerca', zoom > 1);
 }
 function acercar(f) { if (visor?.tresD) return f ? visor.acercar(f) : visor.reiniciar(); zoom = f ? limitar(zoom * f, 1, ZOOM_MAX) : 1; if (zoom < 1.02) zoom = 1; if (zoom === 1) px = py = 0; pintarTransformacion(); visor?.nitidez?.(); }
-function reiniciar() { angulo = 0; if (!visor?.tresD) acercar(0); visor?.reiniciar?.(); }
+function reiniciar() { camara = null; angulo = 0; if (!visor?.tresD) acercar(0); visor?.reiniciar?.(); }
+
+const ruta = src => new URL(src, sitio).href;
 
 /* ---------- Encuadre ----------
    `caja` es el rectángulo del vehículo dentro del archivo: iguala el tamaño aparente entre fotos con distinto margen. */
 function encuadrar(nodo, [w, h], caja = [0, 0, w, h]) {
-  const [x, y, cw, ch] = caja, W = escena.clientWidth, H = escena.clientHeight;
+  const [x, y, cw, ch] = caja, W = vista.clientWidth, H = vista.clientHeight; // the visible frame above the controls
   const k = Math.min(W * .86 / cw, H * .86 / ch, 1.35);
   Object.assign(nodo.style, { width: w * k + 'px', height: h * k + 'px', left: W / 2 - (x + cw / 2) * k + 'px', top: H / 2 - (y + ch / 2) * k + 'px' });
   return w * k;
 }
-const ruta = src => new URL(src, sitio).href;
-
 /* ---------- Modo A: fotografía ---------- */
 async function verFoto(foto, vivo) {
   const img = el('img', { className: 'cfg-capa', alt: '', draggable: false, decoding: 'async' });
-  const escalar = () => { if (foto.ilustrativa) return; const ancho = encuadrar(img, foto.tam, foto.caja); img.sizes = Math.ceil(ancho * zoom) + 'px'; };
-  if (foto.ilustrativa) img.classList.add('cfg-completa'); else escalar();
+  const escalar = () => { img.sizes = Math.ceil(vista.clientWidth * zoom) + 'px'; };
+  img.classList.add('cfg-completa');
+  escalar();
   if (foto.anchos) img.srcset = foto.anchos.map(([s, w]) => `${ruta(s)} ${w}w`).join(',');
+  // El WebP ilustrativo anterior se aplanó sobre negro. Reusar el alfa original, sin otro archivo.
+  const original = datos.foto || datos.colores[datos.referencia]?.foto;
+  if (foto.ilustrativa && foto.experimental && original?.tam?.join() === foto.tam?.join()) {
+    img.style.mask = 'url("' + ruta(original.src) + '") center / contain no-repeat';
+  }
   img.src = ruta(foto.src);
   await img.decode();
   if (!vivo()) return null;
@@ -138,11 +152,10 @@ async function verGiro(g, vivo) {
     const orden = [...Array(n).keys()].sort((a, b) => (a % 4 ? a % 2 ? 2 : 1 : 0) - (b % 4 ? b % 2 ? 2 : 1 : 0) || a - b);
     for (let i = 0; i < n && vivo(); i += 3) { await Promise.allSettled(orden.slice(i, i + 3).filter(k => !cuadros[k]).map(pedir)); if (vivo()) pintar(); }
   })();
-  return { nodo: lienzo, escalar: () => encuadrar(lienzo, g.tam, g.caja), girar: grados => { angulo += grados; if (A) angulo = limitar(angulo, A[0], A[n - 1]); pintar(); }, paso: A ? (A[n - 1] - A[0]) / (n - 1) : 360 / n, reiniciar: pintar };
+  return { nodo: lienzo, esGiro: true, escalar: () => encuadrar(lienzo, g.tam, g.caja), girar: grados => { angulo += grados; if (A) angulo = limitar(angulo, A[0], A[n - 1]); pintar(); }, paso: A ? (A[n - 1] - A[0]) / (n - 1) : 360 / n, reiniciar: pintar };
 }
 
-/* ---------- Modo C: GLB con <model-viewer> ----------
-   Requiere assets/vendor/model-viewer.min.js. Solo se descarga si un modelo 3D está aprobado. */
+/* ---------- Modo C: GLB interactivo ---------- */
 async function ver3d(m, vivo) {
   const propio = lab && m.visor, etiqueta = propio ? m.elemento ?? 'muvitt-visor3d' : 'model-viewer';
   if (!customElements.get(etiqueta)) await import(propio ? new URL(m.visor, sitio) : new URL('vendor/model-viewer.min.js', base));
@@ -150,9 +163,11 @@ async function ver3d(m, vivo) {
   const v = document.createElement(etiqueta);
   v.className = 'cfg-capa cfg-completa';
   if (propio) {
+    if (m.atlasGuiado) v.atlasGuiado = {...m.atlasGuiado, mascara:ruta(m.atlasGuiado.mascara)};
+    if (m.materiales) v.materiales = {...m.materiales, mascara:m.materiales.mascara && ruta(m.materiales.mascara)};
     v.giradoPor = () => girado.matches;
     v.fov = m.fov ?? 25;
-    v.frame = disponibles().find(x => x[2] === 'giro')?.[1];
+    v.frame = datos.colores[color ?? datos.referencia]?.giro ?? datos.sinColor?.giro ?? Object.values(datos.colores).find(x => x.giro)?.giro;
     v.addEventListener('camera-change', () => { if (visor?.nodo === v) actualizarReinicio(); });
   }
   else for (const [k, x] of Object.entries({ 'camera-controls': '', 'touch-action': 'none', 'interaction-prompt': 'none', 'environment-image': 'neutral', 'shadow-intensity': '1' })) v.setAttribute(k, x);
@@ -162,122 +177,127 @@ async function ver3d(m, vivo) {
   }).catch(e => { v.remove(); throw e; });
   if (!vivo()) { v.remove(); return null; }
   delete v.dataset.loading;
-  const variante = () => { if (m.variantes?.[color]) v.variantName = m.variantes[color]; };
-  variante();
+  const variante = () => {
+    const nombre = m.variantes[color ?? datos.referencia ?? 'referencia'];
+    if (!nombre) throw Error('Material no disponible');
+    v.variantName = nombre;
+    if (v.variantName !== nombre) throw Error('Material incompatible');
+  };
+  try { variante(); } catch (err) { v.remove(); throw err; }
+  if (camara) Object.assign(v, camara);
   if (propio) v.angulo = angulo;
   return { nodo: v, tresD: true, variante, paso: 15,
     acercar: f => propio ? v.acercar(f) : v.zoom?.(f > 1 ? 2 : -2),
     girar: propio ? g => v.girar(g) : null,
-    alSalir: () => { if (propio && v.gl) angulo = v.angulo; },
+    alSalir: () => { if (propio && v.gl) { angulo = v.angulo; camara = {el:v.el, dist:v.dist}; } },
     reiniciar: () => { v.cameraOrbit = 'auto auto auto'; v.fieldOfView = 'auto'; } };
 }
 
 /* ---------- Elección del modo ---------- */
 const valida = x => x && (x.aprobada || lab);
-/* Vuelta completa de 12, 24 o 36 cuadros, o serie parcial con sus ángulos. */
+const nombreColor = c => datos.nombres[c] || c;
+const conFoto = c => Object.hasOwn(datos.nombres,c) && valida(datos.colores[c]?.foto);
+const conModelo = () => valida(datos.modelo3d) && !!datos.modelo3d.variantes?.[color ?? datos.referencia ?? 'referencia'];
+/* Vuelta completa de 12, 24 o 36 cuadros, o serie parcial con sus ángulos. Sin color elegido vale el giro de referencia. */
 const girable = g => valida(g) && (g.angulos ? g.angulos.length === g.cuadros && g.cuadros > 1 : GIROS.includes(g.cuadros));
-function disponibles() {
-  const q = color ?? datos.referencia ?? null, c = q ? datos.colores[q] : datos.sinColor, m = datos.modelo3d, lista = [];
-  /* Una misma geometría sirve para todos los colores que declara en `variantes`. */
-  if (valida(m) && (!q || (m.variantes && q in m.variantes))) lista.push([ver3d, m, '3D']);
-  if (girable(c?.giro)) lista.push([verGiro, c.giro, 'giro']);
-  if (valida(c?.foto)) lista.push([verFoto, c.foto, 'foto']);
-  const r = datos.colores[datos.referencia]?.foto || datos.foto;
-  if (valida(r)) lista.push([verFoto, r, 'foto']);
-  lista.push([verFoto, datos.respaldo, 'foto']);
-  return lista;
-}
-/* Automático: el mejor modo auténtico. Lo experimental solo aparece si la persona lo elige. */
-const opciones = () => {
-  const l = disponibles(), auto = l.filter(x => !x[1].experimental);
-  return modoPedido ? [...l.filter(x => x[2] === modoPedido), ...auto.filter(x => x[2] !== modoPedido)] : auto;
-};
+const giroActual = () => { const q = color ?? datos.referencia, g = q ? datos.colores[q]?.giro : datos.sinColor?.giro; return girable(g) ? g : null; };
+const hayGiro = () => Object.values(datos.colores).some(c => girable(c.giro));
+const puede = m => m === '3D' ? conModelo() : m === 'giro' ? !!giroActual() : true;
 function pintarModos(actual) {
-  const l = disponibles(), hay = ['foto', 'giro', '3D'].filter(m => l.some(x => x[2] === m)), caja = $('.cfg-modos'), enfocado = caja.contains(document.activeElement);
-  caja.hidden = hay.length < 2; raiz.classList.toggle('cfg-con-modos', hay.length > 1);
-  caja.replaceChildren(...hay.map(m => {
-    const f = l.find(x => x[2] === m)[1], b = el('button', { type: 'button', innerHTML: MODOS[m][0] });
-    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(m === actual)); b.tabIndex = m === actual ? 0 : -1; b.dataset.modo = m;
-    b.setAttribute('aria-label', (m === 'giro' && f.angulos ? 'Varios ángulos' : MODOS[m][1]) + (f.experimental ? ', experimental' : '')); b.title = b.getAttribute('aria-label');
-    if (f.experimental) b.classList.add('cfg-exp');
-    b.onclick = () => elegirModo(m);
-    return b;
-  }));
-  if (enfocado) caja.querySelector('[aria-checked=true]')?.focus();
+  modos.hidden = !valida(datos.modelo3d) && !hayGiro();
+  for (const b of modos.children) {
+    const m = b.dataset.modo, activo = actual === m;
+    b.disabled = !puede(m);
+    b.title = b.disabled ? (m === '3D' ? '3D' : 'Giro de 360 grados') + ' no disponible en este color' : MODOS[m][1];
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-checked', String(activo));
+    b.tabIndex = activo ? 0 : -1;
+  }
+}
+for (const m of ['foto','giro','3D']) {
+  const b = el('button',{type:'button',innerHTML:MODOS[m][0]});
+  b.dataset.modo = m;
+  b.setAttribute('role','radio');
+  b.onclick = () => elegirModo(m);
+  modos.append(b);
 }
 function elegirModo(m) {
-  /* Tocar «Foto» cuando ya se ve la foto de estudio regresa a la foto original de la tarjeta. */
-  if (m === 'foto' && escena.hasAttribute('aria-busy')) { modoPedido = null; mostrar(); return; }
-  if (m === 'foto' && (cine || escena.dataset.modo === 'foto')) { if (!cine) elegir(null); return; }
-  if (!cine && escena.dataset.modo === m) return;
-  visor?.alSalir?.(); modoPedido = m;
-  if (color || !datos.referencia) mostrar(); else elegir(datos.referencia);
+  if (!datos || !puede(m)) return;
+  if (m!=='foto' && !color && datos.modelo3d?.aviso && conFoto(datos.referencia)) {
+    color=datos.referencia;
+    marcarColor(card,color);
+  }
+  modoPedido = m === 'foto' ? null : m;
+  mostrar();
 }
-const nombreColor = c => datos.nombres[c];
-function textoNota(fuente) {
-  if (fuente.ilustrativa) return 'Imagen ilustrativa';
-  if (fuente.experimental) return `${color ? nombreColor(color) + ' · g' : 'G'}enerada de ${fuente.fotos > 1 ? fuente.fotos + ' fotos' : 'una foto'}; lo oculto es inferido`;
-  if (fuente.simulacion) return `${nombreColor(color)} · color simulado, no es fotografía`;
-  if (fuente === datos.modelo3d) return color ? nombreColor(color) : 'Modelo 3D';
-  const propia = Object.keys(datos.colores).find(c => datos.colores[c].foto === fuente || datos.colores[c].giro === fuente);
-  if (!color) return 'Fotografía de referencia';
-  if (!propia) return `${nombreColor(color)} · sin foto de este color; imagen de referencia`;
-  return propia === color ? nombreColor(color) : `${nombreColor(color)} · sin fotografía aún; se muestra en ${nombreColor(propia).toLowerCase()}`;
+function informar(fuente) {
+  vista.style.visibility = '';
+  if (visor) visor.color = color;
+  const titulo = color ? nombreColor(color) : 'Referencia';
+  const nota = visor?.tresD ? (datos.modelo3d.aviso || '3D experimental · geometría inferida') :
+    visor?.esGiro ? 'Giro generado del modelo 3D · no es fotografía' :
+    fuente?.simulacion || fuente?.experimental || fuente?.ilustrativa ? 'Color simulado' :
+    color && datos.modelo3d && !conModelo() ? 'Solo foto en este color' : '';
+  const faltan = barra.querySelector('.cfg-colores') && !barra.querySelector('.cfg-colores button:enabled');
+  anotarColor(faltan ? 'Referencia · colores sin verificar' : nota);
+  escena.setAttribute('aria-label', [card.dataset.model, titulo, nota,
+    visor?.tresD || visor?.esGiro ? 'Flechas para girar.' : 'Fotografía.', 'Teclas más y menos para acercar.'].filter(Boolean).join(', '));
+  escena.removeAttribute('aria-busy');
+  pintarModos(visor?.tresD ? '3D' : visor?.esGiro ? 'giro' : 'foto');
+  anotar();
 }
 async function mostrar() {
-  vista.querySelectorAll('[data-loading]').forEach(n => n.remove());
   const t = ++turno, vivo = () => t === turno;
-  if (!modoPedido && (!color || opciones()[0][1] === datos.respaldo)) return verTarjeta();
-  if (modoPedido && !disponibles().some(x => x[2] === modoPedido)) {
+  vista.querySelectorAll('[data-loading]').forEach(n => n.remove());
+  if (modoPedido && !puede(modoPedido)) modoPedido = null;
+  vista.style.visibility = visor && visor.color !== color && !visor.tresD ? 'hidden' : '';
+  const tres = modoPedido === '3D', gira = modoPedido === 'giro';
+  const fuente = tres ? datos.modelo3d : gira ? giroActual() : datos.colores[color]?.foto;
+  if (!fuente) return verTarjeta();
+  if (visor?.fuente === fuente) {
+    visor.variante?.();
+    informar(fuente);
+    return;
+  }
+  escena.setAttribute('aria-busy','true');
+  let nuevo;
+  try {
+    nuevo = await (tres ? ver3d : gira ? verGiro : verFoto)(fuente, vivo);
+  } catch {
+    if (!vivo()) return;
     modoPedido = null;
-    angulo = 0;
-  }
-  if (visor?.tresD && opciones()[0][1] === visor.fuente) {
-    visor.variante();
-    const nota = textoNota(visor.fuente);
-    anotarColor(nota);
-    escena.setAttribute('aria-label', card.dataset.model + ', ' + nota + '. Flechas para girar. Teclas más y menos para acercar.');
-    escena.removeAttribute('aria-busy');
-    anotar(); return;
-  }
-  visor?.alSalir?.();
-  escena.setAttribute('aria-busy', 'true');
-  let nuevo, fuente, modo;
-  for (const [ver, f, m] of opciones()) {
-    if (visor?.fuente === f && m !== 'giro') { nuevo = visor; fuente = f; modo = m; break; }
-    try { nuevo = await ver(f, vivo); fuente = f; modo = m; break; } catch { if (!vivo()) return; }
+    if (tres || gira) await mostrar();
+    else { color = null; marcarColor(card,null); verTarjeta(); }
+    if (t + (tres || gira ? 1 : 0) === turno) anotarColor(tres || gira ? (tres ? '3D' : 'Giro') + ' no disponible · ' + (aviso.textContent || 'Foto') : 'Color no disponible · referencia');
+    return;
   }
   if (!vivo()) return;
-  escena.removeAttribute('aria-busy');
-  escena.dataset.modo = modo || '';
-  if (fuente === datos.respaldo) { modoPedido = null; return verTarjeta(); } /* sin nada mejor, la foto de la tarjeta */
-  const texto = fuente ? textoNota(fuente) : 'Imagen no disponible', nota = anotarColor(texto);
-  nota?.classList.toggle('cfg-simulada', !!(fuente?.simulacion || fuente?.experimental));
-  aviso.hidden = modo === 'foto' || !modo;
-  aviso.textContent = (fuente?.experimental ? 'Experimental · ' : modo === '3D' ? '3D · ' : '') + 'Arrastra para girar';
-  pintarModos(modo);
-  escena.setAttribute('aria-label', `${card.dataset.model}, ${texto}.${modo !== 'foto' ? ' Flechas izquierda y derecha para girar.' : ''} Teclas más y menos para acercar.`);
-  const venia = cine; cine = false; raiz.classList.remove('cfg-cine'); anotar();
-  if (!nuevo || nuevo === visor) return;
-  nuevo.fuente = fuente;
-  if (nuevo.tresD || venia) { zoom = 1; px = py = 0; } pintarTransformacion();
-  if (venia) escena.animate([{ opacity: 0 }, { opacity: 1 }], { duration: quieto.matches ? 0 : 320, easing: 'ease-out' });
-  const viejos = [...vista.children].filter(x => x !== nuevo.nodo);
-  visor = nuevo; visor.escalar?.(); actualizarReinicio();
+  visor?.alSalir?.();
+  if (tres || gira || cine || visor?.tresD || visor?.esGiro) { zoom=1; px=py=0; }
+  cine=false;
+  raiz.classList.remove('cfg-cine');
+  escena.dataset.modo=tres?'3D':gira?'giro':'foto'; if (!gira) delete escena.dataset.cuadro;
+  nuevo.fuente=fuente;
+  visor=nuevo;
+  // Moving a connected custom element would destroy its WebGL context.
+  for (const n of [...vista.children]) if (n !== nuevo.nodo) n.remove();
   if (!nuevo.nodo.isConnected) vista.append(nuevo.nodo);
-  const ms = quieto.matches ? 0 : 320;
-  nuevo.nodo.style.opacity = '';
-  nuevo.nodo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
-  viejos.forEach(v => { v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' }).finished.then(() => v.remove(), () => v.remove()); });
+  nuevo.nodo.style.opacity='';
+  if (!quieto.matches) nuevo.nodo.animate([{opacity:.65},{opacity:1}],{duration:150});
+  visor.escalar?.();
+  pintarTransformacion();
+  informar(fuente);
 }
-
-/* La foto original de la tarjeta, con sus colores y controles encima. */
 function verTarjeta() {
-  visor?.alSalir?.(); angulo = 0; visor = null; vista.replaceChildren(); cine = true; raiz.classList.add('cfg-cine');
-  escena.removeAttribute('aria-busy'); escena.dataset.modo = ''; delete escena.dataset.cuadro; aviso.hidden = true; zoom = 1; px = py = 0; pintarTransformacion();
-  const texto = color ? `${nombreColor(color)} · fotografía de referencia` : 'Elige un color'; anotarColor(texto)?.classList.remove('cfg-simulada');
-  escena.setAttribute('aria-label', `${card.dataset.model}, fotografía. Teclas más y menos para acercar.`);
-  pintarModos('foto'); anotar();
+  visor?.alSalir?.();
+  visor=null;
+  vista.replaceChildren();
+  cine=true; delete escena.dataset.cuadro;
+  raiz.classList.add('cfg-cine');
+  escena.dataset.modo='foto';
+  zoom=1; px=py=0;
+  pintarTransformacion();
+  informar(null);
 }
 
 /* ---------- Tarjeta activa ---------- */
@@ -285,39 +305,49 @@ function marcarColor(a, c, enfocar) {
   if (c) a.dataset.color = c; else delete a.dataset.color;
   a.querySelectorAll('.cfg-colores button').forEach((b, i) => {
     const si = b.dataset.color === c;
-    b.setAttribute('aria-checked', String(si)); b.tabIndex = si || (!c && !i) ? 0 : -1;
+    b.setAttribute('aria-checked', String(si)); b.tabIndex = si || (!c && b === a.querySelector(".cfg-colores button:not(:disabled)")) ? 0 : -1;
     if (si && enfocar) b.focus();
   });
 }
 /* Tocar otra vez el color elegido devuelve la foto original. */
-function elegir(c, enfocar) { color = c; if (!c) modoPedido = null; marcarColor(card, c, enfocar); mostrar(); }
+function elegir(c, enfocar) { if (!datos || (c && !conFoto(c))) return; color = c; if (!c) modoPedido = null; marcarColor(card, c, enfocar); mostrar(); }
 /* Suelta memoria de video, cuadros y descargas en curso antes de cambiar de tarjeta. */
 function soltarTarjeta() {
   if (!card) return;
-  turno++; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); raiz.remove(); card = null;
+  const colores = barra.querySelector('.cfg-colores');
+  if (colores) card.append(colores);
+  datos=null; camara=null;
+  turno++; vista.style.visibility = ''; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); raiz.remove(); card = null;
 }
 async function activar(tarjeta, pedido, modo = null) {
   if (tarjeta === card && pedido === undefined) return;
-  if (tarjeta !== card) soltarTarjeta();
+  soltarTarjeta();
   card = tarjeta; color = null; modoPedido = null; cine = true; raiz.classList.add('cfg-cine'); $('.cfg-modos').hidden = true; aviso.hidden = true; escena.dataset.modo = '';
   escena.setAttribute('aria-label', `${card.dataset.model}, fotografía`);
   const marca = card.dataset.model.replace(/\s*-\s*/, '-'), corte = Math.ceil(marca.length / 2);
   $('.cfg-marca').replaceChildren(el('b', { textContent: marca.slice(0, corte) }), marca.slice(corte));
   $('.cfg-marca').style.setProperty('--letras', marca.length);
   if (raiz.parentNode !== card) card.append(raiz);
-  const t = ++turno, v = (await cargarManifiesto())[card.id];
+  const colores = card.querySelector('.cfg-colores');
+  if (colores) barra.append(colores);
+  const t = ++turno, v = (await cargarManifiesto())[tarjeta.id];
   if (t !== turno) return;
-  const foto = card.querySelector('img.photo');
   datos = {
     colores: {}, ...v,
     nombres: Object.fromEntries([...card.querySelectorAll('.cfg-colores button')].map(b => [b.dataset.color, b.getAttribute('aria-label')])),
-    respaldo: { src: foto.getAttribute('src'), ilustrativa: true, aprobada: true, anchos: (foto.getAttribute('srcset') || '').split(',').map(x => x.trim().split(' ')).filter(x => x[1]).map(([s, w]) => [s, parseInt(w)]) }
   };
-  if (!datos.respaldo.anchos.length) datos.respaldo.anchos = null;
-  if (datos.referencia && !(datos.referencia in datos.nombres)) datos.referencia = null;
-  const c = pedido ?? card.dataset.color; color = c in datos.nombres ? c : null; modoPedido = modo;
-  if (modo && !color && datos.referencia) color = datos.referencia;
-  marcarColor(card, color); mostrar();
+  if (datos.referencia && !datos.colores[datos.referencia]) datos.referencia = null;
+  for (const b of card.querySelectorAll('.cfg-colores button')) {
+    b.disabled = !conFoto(b.dataset.color);
+    b.title = b.getAttribute('aria-label') + (b.disabled ? ' · sin imagen verificada' : '');
+  }
+  const c = pedido ?? card.dataset.color;
+  color = conFoto(c) ? c : null;
+  modoPedido = modo && (!c || color) && puede(modo) ? modo : null;
+  marcarColor(card, color);
+  pintarModos(modoPedido || 'foto');
+  mostrar();
+
 }
 /* Mientras el catálogo se mueve no se carga nada; al detenerse, la tarjeta visible toma el visor. */
 let reposo = 0, tocado = false, pendiente = false; /* pendiente: una dirección con color o modo aún por abrir */
@@ -367,7 +397,7 @@ function anotar() {
 function desdeDireccion() {
   const [id, detalle, ...resto] = decodeURIComponent(location.hash.slice(1)).split('/'), a = detalle === 'detalle' && document.getElementById(id);
   if (!a?.matches?.('#catalog > article')) return false;
-  const modo = resto.find(x => x in MODOS && x !== 'foto') || null, c = resto.find(x => !(x in MODOS)) ?? null;
+  const modo = resto.find(x => x === '3D' || x === 'giro') || null, c = resto.find(x => !(x in MODOS)) ?? null;
   pendiente = true; window.mvShowProduct(a);
   /* mvShowProduct mueve el catálogo y escribe la dirección en el siguiente cuadro; se activa después. */
   requestAnimationFrame(() => requestAnimationFrame(() => { pendiente = false; colocar(); clearTimeout(reposo); activar(a, c, modo); }));
@@ -383,9 +413,9 @@ catalogo.addEventListener('keydown', e => {
   const paso = PASO[e.key], enColor = e.target.closest('.cfg-colores button'), enModo = e.target.closest('.cfg-modos button');
   const usar = () => { e.preventDefault(); e.stopPropagation(); }; /* esa tecla no debe mover también el catálogo */
   if (enModo && paso) {
-    usar(); const l = [...enModo.parentNode.children]; elegirModo(l[(l.indexOf(enModo) + paso + l.length) % l.length].dataset.modo);
+    usar(); const l = [...modos.querySelectorAll('button:enabled')], b = l[(l.indexOf(enModo)+paso+l.length)%l.length]; b.focus(); elegirModo(b.dataset.modo);
   } else if (enColor && paso) {
-    usar(); const l = [...enColor.parentNode.children]; elegir(l[(l.indexOf(enColor) + paso + l.length) % l.length].dataset.color, true);
+    usar(); const l = [...enColor.parentNode.querySelectorAll('button:enabled')]; elegir(l[(l.indexOf(enColor) + paso + l.length) % l.length].dataset.color, true);
   } else if (e.target === escena && datos) {
     if (paso && zoom > 1) { usar(); if (/Left|Right/.test(e.key)) px -= paso * 60; else py -= paso * 60; pintarTransformacion(); }
     else if (paso && visor?.girar && /Left|Right/.test(e.key)) { usar(); visor.girar(paso * visor.paso); }
@@ -397,16 +427,17 @@ new ResizeObserver(() => { if (card) { visor?.escalar?.(); pintarTransformacion(
 /* ---------- Un solo selector de color por tarjeta, bajo el producto ---------- */
 document.querySelectorAll('#catalog > article').forEach(a => {
   const grupo = a.querySelector('.color-select'), muestras = [...(grupo?.querySelectorAll('.color-option') || [])];
-  if (muestras.length) {
+  if (muestras.length > 1) {
     const colores = el('div', { className: 'cfg-colores' }, ...muestras.map((m, i) => {
       const nombre = m.getAttribute('aria-label'), b = el('button', { type: 'button', title: nombre, tabIndex: i ? -1 : 0 });
       b.dataset.color = slug(nombre); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.setAttribute('aria-label', nombre);
       b.style.setProperty('--muestra', m.style.getPropertyValue('--swatch'));
       b.onclick = async () => { const c = b.dataset.color; if (a !== card || !datos) return activar(a, c); elegir(color === c && !modoPedido ? null : c); };
       return b;
-    })), nota = el('p', { className: 'cfg-nota', textContent: 'Elige un color' });
-    colores.setAttribute('role', 'radiogroup'); colores.setAttribute('aria-label', `Colores de ${a.dataset.model}`); nota.setAttribute('aria-live', 'polite');
-    a.append(el('div', { className: 'cfg-pie' }, colores, nota)); a.classList.add('cfg-con-pie');
+    }));
+    colores.setAttribute('role', 'radiogroup'); colores.setAttribute('aria-label', `Colores de ${a.dataset.model}`);
+    a.classList.add('cfg-varios');
+    a.append(colores);
   }
   grupo?.remove();
 });
@@ -416,6 +447,7 @@ new MutationObserver(() => { if (visor?.tresD && !visor.nodo.gl && 'gl' in visor
 /* Dirección directa (#gt12): se coloca la tarjeta aquí, sin depender de que el navegador salte a tiempo. */
 const colocar = () => { const a = document.getElementById(decodeURIComponent(location.hash.slice(1)).split('/')[0]), l = window.mvNav.cards(), i = l.indexOf(a); if (i >= 0 && window.mvNav.current() !== i) window.mvNav.goTo(i, false); };
 for (const t of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(t, () => { tocado = true; }, { once: true, passive: true, capture: true });
+cargarManifiesto().catch(() => {});
 if (!desdeDireccion()) { colocar(); seguir(0); }
 if (document.readyState !== 'complete') addEventListener('load', () => seguir(0), { once: true });
 })();

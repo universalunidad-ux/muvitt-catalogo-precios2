@@ -67,6 +67,26 @@ class VisorCapas extends HTMLElement {
     this.request = new AbortController();
     const m = await leerGLB(u, this.request.signal);
     if (!this.isConnected) { m.imagenes.forEach(im => im.close()); throw Error('Vista cerrada'); }
+    // Texturas opcionales registradas con las mismas coordenadas de la foto.
+    const ext = this.materiales;
+    if (ext) {
+      try {
+        if (ext.producto !== m.extras.producto) throw Error('Material incompatible');
+        if (ext.mascara) {
+          const r = await fetch(ext.mascara, {signal:this.request.signal});
+          if (!r.ok) throw Error(r.status);
+          const mask = await createImageBitmap(await r.blob());
+          const old = m.imagenes[1];
+          if (!this.isConnected || old.width !== mask.width || old.height !== mask.height) {
+            mask.close();
+            throw Error('Máscara incompatible');
+          }
+          old.close();
+          m.imagenes[1] = mask;
+        }
+        Object.assign(m.extras.capas.variantes, ext.variantes);
+      } catch (e) { m.imagenes.forEach(im => im.close()); throw e; }
+    }
     this.malla = m;
     const esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');

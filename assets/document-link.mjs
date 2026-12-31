@@ -1,6 +1,6 @@
 
 export function attachProductDocument(title, documentRef) {
-  if (!title || !documentRef ||
+  if (!title || documentRef?.kind !== 'individual-sheet' || documentRef.page != null ||
       documentRef.status !== "verified" ||
       !documentRef.url) return null;
 
@@ -15,8 +15,7 @@ export function attachProductDocument(title, documentRef) {
 
   if (!["http:", "https:"].includes(url.protocol)) return null;
 
-  if (Number.isInteger(documentRef.page) && documentRef.page > 0)
-    url.hash = "page=" + documentRef.page;
+  if (/catalog/i.test(url.pathname.split('/').pop()) || /^#page=/i.test(url.hash)) return null;
 
   const link = document.createElement("a");
   link.className = "mv-document-link";
@@ -45,7 +44,7 @@ export function attachProductDocument(title, documentRef) {
 
 function placeSelector(title, refs) {
   const icon = attachProductDocument(title, refs[0]);
-  if (!icon || refs.length === 1) return;
+  if (!icon) return;
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = icon.className;
@@ -59,12 +58,14 @@ function placeSelector(title, refs) {
   panel.popover = 'auto';
   panel.id = 'documents-' + title.closest('article').id;
   trigger.setAttribute('aria-controls', panel.id);
+  panel.setAttribute('role','group');
+  panel.setAttribute('aria-label', trigger.title);
   trigger.popoverTargetElement = panel;
   for (const ref of refs) {
     const row = document.createElement('div');
     const link = attachProductDocument(row, ref);
     if (!link) continue;
-    const label = ref.page ? 'Catálogo PDF · pág. ' + ref.page : 'Ficha web MÜVITT';
+    const label = ref.label || (/\.pdf$/i.test(link.pathname) ? 'Ficha técnica PDF' : 'Ficha técnica');
     link.append(label);
     link.setAttribute('aria-label', label + ', ' + ref.model + ' (nueva pestaña)');
     link.addEventListener('click', () => panel.hidePopover());
@@ -95,7 +96,7 @@ function placeSelector(title, refs) {
 async function init() {
   const data = await (await fetch(new URL('./product-documents.json', import.meta.url))).json();
   for (const card of document.querySelectorAll('#catalog > article')) {
-    const refs = data[card.id]?.filter(r => r.status === 'verified' && r.model === card.dataset.model);
+    const refs = data[card.id]?.filter(r => r.kind === 'individual-sheet' && r.page == null && r.status === 'verified' && r.model === card.dataset.model);
     if (refs?.length) placeSelector(card.querySelector('h2'), refs);
   }
 }

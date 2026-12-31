@@ -4,12 +4,14 @@
    "status": "verified",
    "model": "GB60",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 12
+   "page": 12,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GB60",
-   "url": "https://muvitt.bike/catalogo/yadea-gb60"
+   "url": "https://muvitt.bike/catalogo/yadea-gb60",
+   "kind": "product-page"
   }
  ],
  "gb18": [
@@ -17,7 +19,8 @@
    "status": "verified",
    "model": "GB18",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 11
+   "page": 11,
+   "kind": "catalog-page"
   }
  ],
  "gt12": [
@@ -25,12 +28,14 @@
    "status": "verified",
    "model": "GT12",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 23
+   "page": 23,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GT12",
-   "url": "https://muvitt.bike/catalogo/yadea-gt12"
+   "url": "https://muvitt.bike/catalogo/yadea-gt12",
+   "kind": "product-page"
   }
  ],
  "gt70": [
@@ -38,7 +43,8 @@
    "status": "verified",
    "model": "GT70",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 26
+   "page": 26,
+   "kind": "catalog-page"
   }
  ],
  "ekoone": [
@@ -46,12 +52,14 @@
    "status": "verified",
    "model": "EKO ONE",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 5
+   "page": 5,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "EKO ONE",
-   "url": "https://muvitt.bike/catalogo/muvitt-eko-one"
+   "url": "https://muvitt.bike/catalogo/muvitt-eko-one",
+   "kind": "product-page"
   }
  ],
  "dafunki": [
@@ -59,12 +67,14 @@
    "status": "verified",
    "model": "DAFUNKY",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 7
+   "page": 7,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "DAFUNKY",
-   "url": "https://muvitt.bike/catalogo/yadea-dafunky"
+   "url": "https://muvitt.bike/catalogo/yadea-dafunky",
+   "kind": "product-page"
   }
  ],
  "teena": [
@@ -72,12 +82,14 @@
    "status": "verified",
    "model": "TEENA",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 21
+   "page": 21,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "TEENA",
-   "url": "https://muvitt.bike/catalogo/yadea-teena"
+   "url": "https://muvitt.bike/catalogo/yadea-teena",
+   "kind": "product-page"
   }
  ],
  "gc09": [
@@ -85,12 +97,14 @@
    "status": "verified",
    "model": "GC09",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 13
+   "page": 13,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GC09",
-   "url": "https://muvitt.bike/catalogo/yadea-gc09"
+   "url": "https://muvitt.bike/catalogo/yadea-gc09",
+   "kind": "product-page"
   }
  ],
  "cooljoy": [
@@ -98,7 +112,8 @@
    "status": "verified",
    "model": "COOLJOY",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 15
+   "page": 15,
+   "kind": "catalog-page"
   }
  ],
  "modern": [
@@ -106,12 +121,14 @@
    "status": "verified",
    "model": "MODERN",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 14
+   "page": 14,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "MODERN",
-   "url": "https://muvitt.bike/catalogo/yadea-modern"
+   "url": "https://muvitt.bike/catalogo/yadea-modern",
+   "kind": "product-page"
   }
  ],
  "xsky": [
@@ -119,12 +136,14 @@
    "status": "verified",
    "model": "X - SKY",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 16
+   "page": 16,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "X - SKY",
-   "url": "https://muvitt.bike/catalogo/yadea-x-sky"
+   "url": "https://muvitt.bike/catalogo/yadea-x-sky",
+   "kind": "product-page"
   }
  ],
  "gfx6": [
@@ -132,12 +151,14 @@
    "status": "verified",
    "model": "GFX6",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 19
+   "page": 19,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GFX6",
-   "url": "https://muvitt.bike/catalogo/yadea-gfx6"
+   "url": "https://muvitt.bike/catalogo/yadea-gfx6",
+   "kind": "product-page"
   }
  ],
  "gt60": [
@@ -145,12 +166,14 @@
    "status": "verified",
    "model": "GT60",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 25
+   "page": 25,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GT60",
-   "url": "https://muvitt.bike/catalogo/yadea-gt60"
+   "url": "https://muvitt.bike/catalogo/yadea-gt60",
+   "kind": "product-page"
   }
  ],
  "k7": [
@@ -158,12 +181,14 @@
    "status": "verified",
    "model": "K7",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 28
+   "page": 28,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "K7",
-   "url": "https://muvitt.bike/catalogo/yadea-k7"
+   "url": "https://muvitt.bike/catalogo/yadea-k7",
+   "kind": "product-page"
   }
  ],
  "gb15": [
@@ -171,7 +196,8 @@
    "status": "verified",
    "model": "GB15",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 10
+   "page": 10,
+   "kind": "catalog-page"
   }
  ],
  "cl2": [
@@ -179,12 +205,14 @@
    "status": "verified",
    "model": "CL2",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 29
+   "page": 29,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "CL2",
-   "url": "https://muvitt.bike/catalogo/yadea-cl2"
+   "url": "https://muvitt.bike/catalogo/yadea-cl2",
+   "kind": "product-page"
   }
  ],
  "f110b": [
@@ -192,7 +220,8 @@
    "status": "verified",
    "model": "F110B",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 31
+   "page": 31,
+   "kind": "catalog-page"
   }
  ],
  "cl8": [
@@ -200,12 +229,14 @@
    "status": "verified",
    "model": "CL8",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 30
+   "page": 30,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "CL8",
-   "url": "https://muvitt.bike/catalogo/yadea-cl8"
+   "url": "https://muvitt.bike/catalogo/yadea-cl8",
+   "kind": "product-page"
   }
  ],
  "et3161": [
@@ -213,7 +244,8 @@
    "status": "verified",
    "model": "ET3161",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 32
+   "page": 32,
+   "kind": "catalog-page"
   }
  ],
  "breeze": [
@@ -221,12 +253,14 @@
    "status": "verified",
    "model": "BREEZE",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 34
+   "page": 34,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "BREEZE",
-   "url": "https://muvitt.bike/catalogo/bimex-breeze"
+   "url": "https://muvitt.bike/catalogo/bimex-breeze",
+   "kind": "product-page"
   }
  ],
  "ant-baby": [
@@ -234,7 +268,8 @@
    "status": "verified",
    "model": "ANT BABY",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 8
+   "page": 8,
+   "kind": "catalog-page"
   }
  ],
  "g10": [
@@ -242,12 +277,14 @@
    "status": "verified",
    "model": "G10",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 9
+   "page": 9,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "G10",
-   "url": "https://muvitt.bike/catalogo/yadea-g10"
+   "url": "https://muvitt.bike/catalogo/yadea-g10",
+   "kind": "product-page"
   }
  ],
  "mia": [
@@ -255,12 +292,14 @@
    "status": "verified",
    "model": "MIA",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 17
+   "page": 17,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "MIA",
-   "url": "https://muvitt.bike/catalogo/yadea-mia"
+   "url": "https://muvitt.bike/catalogo/yadea-mia",
+   "kind": "product-page"
   }
  ],
  "keeness": [
@@ -268,12 +307,14 @@
    "status": "verified",
    "model": "KEENESS",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 18
+   "page": 18,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "KEENESS",
-   "url": "https://muvitt.bike/catalogo/yadea-keeness"
+   "url": "https://muvitt.bike/catalogo/yadea-keeness",
+   "kind": "product-page"
   }
  ],
  "gt80": [
@@ -281,12 +322,14 @@
    "status": "verified",
    "model": "GT80",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 27
+   "page": 27,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "GT80",
-   "url": "https://muvitt.bike/catalogo/yadea-gt80"
+   "url": "https://muvitt.bike/catalogo/yadea-gt80",
+   "kind": "product-page"
   }
  ],
  "diamond": [
@@ -294,12 +337,14 @@
    "status": "verified",
    "model": "DIAMOND",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 35
+   "page": 35,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "DIAMOND",
-   "url": "https://muvitt.bike/catalogo/bimex-diamond"
+   "url": "https://muvitt.bike/catalogo/bimex-diamond",
+   "kind": "product-page"
   }
  ],
  "crussier": [
@@ -307,7 +352,8 @@
    "status": "verified",
    "model": "CRUSSIER",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 36
+   "page": 36,
+   "kind": "catalog-page"
   }
  ],
  "fold-cargo": [
@@ -315,12 +361,14 @@
    "status": "verified",
    "model": "FOLD CARGO",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 37
+   "page": 37,
+   "kind": "catalog-page"
   },
   {
    "status": "verified",
    "model": "FOLD CARGO",
-   "url": "https://muvitt.bike/catalogo/bimex-fold-cargo"
+   "url": "https://muvitt.bike/catalogo/bimex-fold-cargo",
+   "kind": "product-page"
   }
  ],
  "crussier-pro": [
@@ -328,7 +376,8 @@
    "status": "verified",
    "model": "CRUSSIER PRO",
    "url": "assets/catalogo-muvitt.pdf",
-   "page": 38
+   "page": 38,
+   "kind": "catalog-page"
   }
  ]
 }

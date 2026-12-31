@@ -1,8 +1,35 @@
 /* Visor WebGL mínimo para los GLB experimentales de MUVITT (una malla, texturas sin iluminación, variantes de color).
    Misma interfaz que <model-viewer> en lo que usa el configurador: src, load/error, variantName, cameraOrbit. Solo laboratorio;
    los GLB de proveedor usan assets/vendor/model-viewer.min.js. */
-const VS = 'attribute vec3 p;attribute vec2 t;uniform mat4 m;varying vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}';
-const FS = 'precision mediump float;varying vec2 v;uniform sampler2D s;uniform float piso;void main(){if(piso>.5){vec2 q=v*2.-1.;float a=.42*pow(max(0.,1.-dot(q,q)),1.6);gl_FragColor=vec4(vec3(.04,.06,.1)*a,a);}else gl_FragColor=vec4(texture2D(s,v).rgb,1.);}';
+const VS = `attribute vec3 p;attribute vec2 t,component;uniform mat4 m;
+varying vec2 v,part;varying float side;
+void main(){v=t;part=component;side=p.z;gl_Position=m*vec4(p,1.);}`;
+const FS = `precision highp float;varying vec2 v,part;varying float side;
+uniform sampler2D s,mask,lut;uniform float piso,tint,size,slope,signSide;
+uniform vec4 label;
+void main(){
+ if(piso>.5){vec2 q=v*2.-1.;float a=.42*pow(max(0.,1.-dot(q,q)),1.6);gl_FragColor=vec4(vec3(.04,.06,.1)*a,a);return;}
+ vec2 uv=v;
+ // Keep lettering upright on the symmetric copy only.
+ if(abs(part.x-2.)<.1 && side*signSide>0. && all(greaterThan(v,label.xy)) && all(lessThan(v,label.zw))){
+  uv.x=label.x+label.z-uv.x;uv.y+=slope*(uv.x-v.x);
+ }
+ vec3 c=texture2D(s,uv).rgb;
+ float y=dot(c,vec3(.2126,.7152,.0722));
+ if(abs(part.x-3.)<.1){
+  // Upholstery must not inherit the highlights of an overlapping support tube.
+  float spill=1.-smoothstep(.06,.22,c.r-c.g);
+  vec3 leather=texture2D(s,vec2(1.-26./size,part.y)).rgb;
+  c=mix(c,leather*clamp(.65+y*.65,.7,1.14),spill);
+ }
+ if(abs(part.x-4.)<.1 && c.g>c.r+.055)c=vec3(y);
+ // Unnamed parts take paint only where the photo shows it; seats and basket never do.
+ if(tint>.5 && part.x<2.1){
+  float paint=uv.x >= 1.-64./size ? step(.5,part.x) : texture2D(mask,uv).r;
+  c=mix(c,texture2D(lut,vec2((.5+63.*y)/64.,.5)).rgb,paint);
+ }
+ gl_FragColor=vec4(c,1.);
+}`;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 export async function leerGLB(url, signal) {
   const r = await fetch(url, { signal }); if (!r.ok) throw Error(r.status);
@@ -30,7 +57,22 @@ class Visor extends HTMLElement {
   }
   set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), () => this.dispatchEvent(new Event('error'))); }
   set cameraOrbit(_) { const c = this.malla.extras?.camara; this.az = c?.acimut ?? 43.64; this.el = 3; this.dist = this.lejos; this.pintar(); }
-  set variantName(n) { const i = this.malla.nombres.indexOf(n); if (i >= 0 && this.gl) { this.gl.bindTexture(this.gl.TEXTURE_2D, this.tex[i]); this.variante = n; this.pintar(); } }
+  set variantName(n) {
+    const gl=this.gl, curve=this.atlasGuiado?.variantes[n];
+    if (!gl || !this.tex) return;
+    const i=curve ? 0 : this.malla.nombres.indexOf(n);
+    if (i<0) return;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,this.tex[i]);
+    if (curve) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,64,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(curve));
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    gl.uniform1f(this.uTint,curve ? 1 : 0);
+    this.variante=n;
+    this.pintar();
+  }
   get variantName() { return this.variante; }
   girar(x, y = 0) { this.az = ((this.az + x) % 360 + 360) % 360; this.el = lim(this.el + y, -4, 40); this.pintar(); }
   /* Ángulo relativo a la foto de origen, para conservarlo al cambiar de modo. */
@@ -41,6 +83,17 @@ class Visor extends HTMLElement {
     this.request = new AbortController();
     const m = await leerGLB(u, this.request.signal);
     if (!this.isConnected) { m.imagenes.forEach(im => im.close()); throw Error('Vista cerrada'); }
+    const ext=this.atlasGuiado;
+    let mask;
+    if (ext) {
+      try {
+        if (ext.producto!==m.extras.producto || ext.vertices*3!==m.P.length) throw Error('Atlas incompatible');
+        const r=await fetch(ext.mascara,{signal:this.request.signal});
+        if (!r.ok) throw Error(r.status);
+        mask=await createImageBitmap(await r.blob());
+        if (!this.isConnected || mask.width!==ext.tam || mask.height!==ext.tam) throw Error('Máscara incompatible');
+      } catch(e){ mask?.close(); m.imagenes.forEach(im=>im.close()); throw e; }
+    }
     this.malla = m;
     const esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');
@@ -54,6 +107,37 @@ class Visor extends HTMLElement {
     this.primero = N; this.uP = gl.getUniformLocation(pr, 'piso');
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW);
     this.tex = m.imagenes.map(im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); for (const [a, b] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + a], gl[b]); im.close(); return t; });
+    const uni=name=>gl.getUniformLocation(pr,name);
+    this.uTint=uni('tint');
+    if(ext){
+      const attr=new Float32Array((N+4)*2);
+      for(const [key,ranges] of Object.entries(ext.componentes)){
+        const role=({rear_box:2,seat:3,backrest:3,basket:4})[key]??1;
+        for(const [first,end,row] of ranges) for(let i=first;i<end;i++){
+          attr[i*2]=role;attr[i*2+1]=row/ext.tam;
+        }
+      }
+      const loc=gl.getAttribLocation(pr,'component');
+      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER,attr,gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      gl.uniform1f(uni('size'),ext.tam);
+      gl.uniform1f(uni('signSide'),ext.lado);
+      gl.uniform4fv(uni('label'),ext.rotulo.slice(0,4).map(x=>x/ext.tam));
+      gl.uniform1f(uni('slope'),ext.rotulo[4]);
+      for (const [unit,name] of [[1,'mask'],[2,'lut']]){
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+        gl.uniform1i(uni(name),unit);
+        for(const k of ['MIN_FILTER','MAG_FILTER'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl.LINEAR);
+        for(const k of ['WRAP_S','WRAP_T'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl.CLAMP_TO_EDGE);
+        if(unit===1)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,mask);
+        else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,64,1,0,gl.RGB,gl.UNSIGNED_BYTE,null);
+      }
+      mask.close();
+    }
+    m.P=m.UV=m.imagenes=null;
     this.uM = gl.getUniformLocation(pr, 'm'); gl.enable(gl.DEPTH_TEST); this.variantName = m.nombres[0];
   }
   disconnectedCallback() { this.request?.abort(); this.resize.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; this.malla = this.tex = null; }
