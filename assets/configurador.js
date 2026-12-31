@@ -60,7 +60,7 @@ let modoPedido = null; /* modo elegido por la persona; null = el mejor modo apro
 function actualizarReinicio() {
   const v = visor?.tresD && visor.nodo;
   const cambio = g => Math.abs(g - Math.round(g / 360) * 360) > .01;
-  const visible = v ? cambio(v.angulo) || v.el !== 3 || v.dist !== v.lejos :
+  const visible = v ? cambio(v.angulo) || v.el !== 3 || v.dist !== v.lejos || !!(v.px || v.py) :
     zoom !== 1 || (visor?.girar && cambio(angulo));
   if (!reset) return;
   if (!visible && document.activeElement === reset) escena.focus({preventScroll:true});
@@ -75,7 +75,7 @@ function pintarTransformacion() {
   const foto = card?.querySelector('.vehicle-stage, .photo'); if (foto) foto.style.transform = cine && zoom > 1 ? vista.style.transform : ''; /* en la foto de la tarjeta se acerca ella misma */
   escena.classList.toggle('cfg-cerca', zoom > 1);
 }
-function acercar(f) { if (visor?.tresD) return f ? visor.acercar(f) : visor.reiniciar(); zoom = f ? limitar(zoom * f, 1, ZOOM_MAX) : 1; if (zoom < 1.02) zoom = 1; if (zoom === 1) px = py = 0; pintarTransformacion(); visor?.nitidez?.(); }
+function acercar(f, p) { if (visor?.tresD) return f ? visor.acercar(f) : visor.reiniciar(); const antes = zoom; zoom = f ? limitar(zoom * f, 1, ZOOM_MAX) : 1; if (p) { const x = (p[0] - .5) * escena.clientWidth, y = (p[1] - .5) * escena.clientHeight, g = zoom / antes; px = x - g * (x - px); py = y - g * (y - py); } else if (f) { px *= zoom / antes; py *= zoom / antes; } if (zoom < 1.02) zoom = 1; if (zoom === 1) px = py = 0; pintarTransformacion(); visor?.nitidez?.(); }
 function reiniciar() { camara = null; angulo = 0; if (!visor?.tresD) acercar(0); visor?.reiniciar?.(); }
 
 const ruta = src => new URL(src, sitio).href;
@@ -151,6 +151,40 @@ async function verGiro(g, vivo) {
   return { nodo: lienzo, esGiro: true, escalar: () => encuadrar(lienzo, g.tam, g.caja), girar: grados => { angulo += grados; if (A) angulo = limitar(angulo, A[0], A[n - 1]); pintar(); }, paso: A ? (A[n - 1] - A[0]) / (n - 1) : 360 / n, reiniciar: pintar };
 }
 
+/* Punto de la pantalla en fracciones de la escena (que en vertical está girada 90°). */
+const enEscena = (x, y, r = escena.getBoundingClientRect()) => girado.matches ? [(y - r.top) / r.height, (r.right - x) / r.width] : [(x - r.left) / r.width, (y - r.top) / r.height];
+/* Rectángulo del vehículo dentro de una foto, si se puede saber: por transparencia o por un fondo liso. */
+const siluetas = new Map();
+function siluetaFoto(img) {
+  const src = img.currentSrc || img.src; if (siluetas.has(src)) return siluetas.get(src);
+  let caja = null;
+  try {
+    const W = img.naturalWidth, H = img.naturalHeight, k = 200 / Math.max(W, H), w = Math.round(W * k), h = Math.round(H * k), c = el('canvas', { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+    c.drawImage(img, 0, 0, w, h); const d = c.getImageData(0, 0, w, h).data, esquinas = [0, w - 1, (h - 1) * w, h * w - 1].map(i => d.slice(i * 4, i * 4 + 4));
+    const hueco = esquinas.every(q => q[3] < 16), f = esquinas[0], liso = esquinas.every(q => Math.abs(q[0] - f[0]) + Math.abs(q[1] - f[1]) + Math.abs(q[2] - f[2]) < 24);
+    if (hueco || liso) {
+      let a = w, b = -1, s = h, t = -1;
+      for (let i = 0; i < w * h; i++) if (hueco ? d[i * 4 + 3] > 128 : Math.abs(d[i * 4] - f[0]) + Math.abs(d[i * 4 + 1] - f[1]) + Math.abs(d[i * 4 + 2] - f[2]) > 36) { const x = i % w, y = i / w | 0; if (x < a) a = x; if (x > b) b = x; if (y < s) s = y; if (y > t) t = y; }
+      if (b > a && t > s) caja = [a / w, s / h, (b - a + 1) / w, (t - s + 1) / h];
+    }
+  } catch {}
+  siluetas.set(src, caja); return caja;
+}
+/* La foto que se está viendo: puntos de pantalla de la esquina superior izquierda e inferior derecha del vehículo. */
+function cajaDeFoto() {
+  const img = cine ? card.querySelector('img.photo') : vista.querySelector('img');
+  if (!img?.complete || !img.naturalWidth) return null;
+  const s = siluetaFoto(img); if (!s) return null;
+  const r = img.getBoundingClientRect(), css = getComputedStyle(img), W = img.offsetWidth, H = img.offsetHeight, pl = parseFloat(css.paddingLeft), pt = parseFloat(css.paddingTop), cw = W - pl - parseFloat(css.paddingRight), ch = H - pt - parseFloat(css.paddingBottom);
+  const k = (css.objectFit === 'cover' ? Math.max : Math.min)(cw / img.naturalWidth, ch / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+  const punto = (u, v) => { const x = (pl + (cw - iw) / 2 + u * iw) / W, y = (pt + (ch - ih) / 2 + v * ih) / H; return girado.matches ? [r.right - y * r.width, r.top + x * r.height] : [r.left + x * r.width, r.top + y * r.height]; };
+  return [punto(s[0], s[1]), punto(s[0] + s[2], s[1] + s[3])];
+}
+/* La misma caja en fracciones del visor, ya con su tamaño definitivo. */
+function enVisor([a, b], nodo) {
+  const r = nodo.getBoundingClientRect(), [x0, y0] = enEscena(...a, r), [x1, y1] = enEscena(...b, r);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 /* ---------- Modo C: GLB interactivo ---------- */
 let descarga = null; /* la del 3D en curso: se corta al cambiar de vista o de tarjeta */
 async function ver3d(m, vivo) {
@@ -163,7 +197,7 @@ async function abrir3d(m, vivo, signal, avance) {
   const lector = m.ligero && import(new URL(m.ligero.lector, sitio)), compact = m.ligero && { ...m.ligero, src: ruta(m.ligero.src) };
   let primero = lector?.then(l => l.readGLB(ruta(m.src), { compact, signal, progress: avance })); primero?.catch(() => {});
   const propio = lab && m.visor, etiqueta = propio ? m.elemento ?? 'muvitt-visor3d' : 'model-viewer';
-  if (!customElements.get(etiqueta)) await import(propio ? new URL(m.visor, sitio) : new URL('vendor/model-viewer.min.js', base));
+  if (!customElements.get(etiqueta)) await import(propio ? new URL(m.visor + '&c=m5360', sitio) : new URL('vendor/model-viewer.min.js', base));
   if (!vivo()) return null;
   const v = document.createElement(etiqueta);
   v.className = 'cfg-capa cfg-completa';
@@ -193,10 +227,12 @@ async function abrir3d(m, vivo, signal, avance) {
   try { variante(); } catch (err) { v.remove(); throw err; }
   if (camara) Object.assign(v, camara);
   if (propio) v.angulo = angulo;
-  return { nodo: v, tresD: true, variante, paso: 15,
+  /* Desde la foto, la primera vista 3D ocupa lo mismo y en el mismo sitio. */
+  const foto = propio && !camara && v.encajar && !visor?.tresD ? cajaDeFoto() : null;
+  return { nodo: v, tresD: true, variante, paso: 15, foto,
     acercar: f => propio ? v.acercar(f) : v.zoom?.(f > 1 ? 2 : -2),
     girar: propio ? g => v.girar(g) : null,
-    alSalir: () => { if (propio && v.gl) { angulo = v.angulo; camara = {el:v.el, dist:v.dist}; } },
+    alSalir: () => { if (propio && v.gl) { angulo = v.angulo; camara = {el:v.el, dist:v.dist, px:v.px, py:v.py, enc:v.enc}; } },
     reiniciar: () => { v.cameraOrbit = 'auto auto auto'; v.fieldOfView = 'auto'; } };
 }
 
@@ -283,6 +319,7 @@ async function mostrar() {
   if (!quieto.matches) nuevo.nodo.animate([{opacity:.65},{opacity:1}],{duration:150});
   visor.escalar?.();
   pintarTransformacion();
+  if (nuevo.foto) nuevo.nodo.encajar(enVisor(nuevo.foto, nuevo.nodo));
   informar(fuente);
 }
 function verTarjeta() {
@@ -352,8 +389,9 @@ const seguir = (ms = 140) => { clearTimeout(reposo); reposo = setTimeout(() => {
 
 /* ---------- Gestos ----------
    En teléfonos en vertical el lienzo está girado 90°, igual que el catálogo: el eje horizontal del lienzo es el vertical de la pantalla. */
-const ejes = (dx, dy) => girado.matches ? [dy, -dx] : [dx, dy];
-const dedos = new Map(); let separacion = 0;
+const escala = () => document.documentElement.classList.contains('mv-escala') ? +document.documentElement.style.getPropertyValue('--mv-k') || 1 : 1;
+const ejes = (dx, dy) => girado.matches ? [dy, -dx] : [dx / escala(), dy / escala()];
+const dedos = new Map(); let separacion = 0, medio = null;
 escena.addEventListener('pointerdown', e => {
   if (e.button || visor?.tresD || (cine && zoom === 1)) return;
   escena.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); separacion = 0;
@@ -363,8 +401,9 @@ escena.addEventListener('pointermove', e => {
   dedos.set(e.pointerId, [e.clientX, e.clientY]);
   if (dedos.size === 2) {
     const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (separacion) { zoom = limitar(zoom * d / separacion, 1, ZOOM_MAX); pintarTransformacion(); }
-    separacion = d; return;
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (separacion) { const [mx, my] = ejes(m[0] - medio[0], m[1] - medio[1]); px += mx; py += my; acercar(d / separacion, enEscena(...m)); }
+    separacion = d; medio = m; return;
   }
   const [dx, dy] = ejes(e.clientX - antes[0], e.clientY - antes[1]);
   if (zoom > 1) { px += dx; py += dy; pintarTransformacion(); }
@@ -373,9 +412,9 @@ escena.addEventListener('pointermove', e => {
 const soltar = e => { if (dedos.delete(e.pointerId)) { separacion = 0; if (zoom > 1) visor?.nitidez?.(); } };
 escena.addEventListener('pointerup', soltar);
 escena.addEventListener('pointercancel', soltar);
-escena.addEventListener('dblclick', () => { if (!visor?.tresD) acercar(zoom > 1 ? 0 : 2); });
+escena.addEventListener('dblclick', e => { if (!visor?.tresD) acercar(zoom > 1 ? 0 : 2, enEscena(e.clientX, e.clientY)); });
 /* La rueda pasa de modelo, como en todo el catálogo; pellizcar en el panel táctil (Ctrl + rueda) acerca. */
-escena.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); acercar(Math.exp(-e.deltaY / 120)); }, { passive: false });
+escena.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); acercar(Math.exp(-e.deltaY / 120), enEscena(e.clientX, e.clientY)); }, { passive: false });
 /* En 360°, 3D o con acercamiento, el dedo es del visor y no cambia de modelo. En la foto sí cambia de modelo. */
 const mio = () => !cine && escena.dataset.modo !== 'foto' || zoom > 1;
 for (const tipo of ['touchstart', 'touchmove', 'touchend']) escena.addEventListener(tipo, e => { if (mio()) e.stopPropagation(); }, { passive: true });
