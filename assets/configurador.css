@@ -2,19 +2,20 @@
    Izquierda: nombre, precio y ficha (sin cambios). Derecha: producto arriba, un solo selector de color debajo. */
 .badge-agotada{background:#0a1628;color:#fff;font-size:15px;letter-spacing:.08em;padding:9px 16px;border:2px solid #fff}
 #catalog .card .badge{z-index:5}
-#cfg{position:absolute;left:var(--rail);right:0;top:0;bottom:0;z-index:4;pointer-events:none;color:#0a1628;font-family:Inter,Arial,Helvetica,sans-serif;--orilla:max(18px,env(safe-area-inset-right))}
+#cfg{container-type:size;position:absolute;left:var(--rail);right:0;top:0;bottom:0;z-index:4;pointer-events:none;color:#0a1628;font-family:Inter,Arial,Helvetica,sans-serif;--orilla:max(18px,env(safe-area-inset-right))}
 #cfg>*{pointer-events:auto}
 #cfg [hidden]{display:none}
-.cfg-escena{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;container-type:size;outline:0;background:linear-gradient(#f7f8f9,#eceef1 72%,#dcdfe4 92%,#e4e7ea)}
+.cfg-escena{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:0}
+.cfg-activa #cfg{background:linear-gradient(#f7f8f9,#eceef1 72%,#dcdfe4 92%,#e4e7ea)}
+.cfg-activa .cfg-escena{bottom:calc(var(--space) + var(--safe))}
 /* En fotografía sin acercar, deslizar cambia de modelo. */
-.cfg-cine .cfg-escena,.cfg-escena[data-modo=foto]{touch-action:pan-y}
+.cfg-escena[data-modo=foto],.cfg-escena:not([data-modo]){touch-action:pan-y}
 .cfg-escena.cfg-cerca{touch-action:none;cursor:grab}
 .cfg-escena.cfg-cerca:active{cursor:grabbing}
-.cfg-cine .cfg-escena{background:none}
-.cfg-cine .cfg-marca{display:none}
+.card:not(.cfg-activa) .cfg-marca{display:none}
 .cfg-teclado .cfg-escena:focus-visible{box-shadow:inset 0 0 0 3px #0a1628,inset 0 0 0 5px #fff}
 /* El nombre detrás del vehículo, como en el catálogo impreso. */
-.cfg-marca{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;font-weight:900;font-size:min(62cqh,calc(118cqw / var(--letras)));line-height:1;letter-spacing:-.04em;white-space:pre;color:#c9ced5;pointer-events:none}
+.cfg-marca{position:absolute;inset:0 0 calc(-1*(var(--space) + var(--safe)));display:grid;place-content:center;grid-auto-flow:column;font-weight:900;font-size:min(62cqh,calc(118cqw / var(--letras)));line-height:1;letter-spacing:-.04em;white-space:pre;color:#c9ced5;pointer-events:none}
 .cfg-marca b{font-weight:inherit;color:#f58233}
 .cfg-vista{position:absolute;inset:0;transform-origin:center}
 .cfg-capa{position:absolute;max-width:none;pointer-events:none}
@@ -23,19 +24,19 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{poin
 #catalog .card{--hit:40px;--space:calc(var(--hit) + 14px)}
 #catalog .card.cfg-varios{--space:calc(2 * var(--hit) + 16px)}
 #catalog .card{--safe:env(safe-area-inset-bottom,0px)}
-#cfg{--lift:max(var(--safe),min(.6%,.35rem));--ink:#132238}
-.cfg-cine#cfg{--ink:white}
-#cfg .cfg-vista{inset:16px 3% calc(var(--space) + var(--safe))}
+#catalog .card{--lift:max(var(--safe),min(.6%,.35rem));--ink:white}
+#catalog .card.cfg-activa{--ink:#132238}
+#cfg .cfg-vista{inset:16px 3% 0}
 #catalog .card.vehicle-ready .vehicle-stage .vehicle-layer.photo{
   inset:16px 3% calc(var(--space) + var(--safe));width:94%;height:calc(100% - 16px - var(--space) - var(--safe));padding:0;transform:none
 }
 .cfg-vista img{filter:drop-shadow(0 6px 5px #17233224)}
-.cfg-aviso{position:absolute;inset:6px auto auto 8px;font:600 12px/1.25 system-ui;color:#283445;text-shadow:0 0 4px white;pointer-events:none}
-.card>.cfg-colores{display:none}
-#cfg .cfg-grid{
+.cfg-aviso{position:absolute;inset:10px 58px auto auto;font:600 12px/1.25 system-ui;color:#283445;text-shadow:0 0 4px white;pointer-events:none}
+#catalog .cfg-grid{
  position:absolute;
+ z-index:5;
  bottom:var(--lift);
- left:0;
+ left:var(--rail);
  right:0;
  display:grid;
  grid-template-columns:auto auto;
@@ -56,20 +57,17 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{poin
  flex-wrap:nowrap
  }
 .cfg-grid button{position:relative;display:grid;place-items:center;pointer-events:auto;width:var(--hit);height:var(--hit);color:var(--ink);font:600 21px/1 system-ui;border-radius:50%;cursor:pointer;touch-action:manipulation}
-.cfg-cine .cfg-grid button{filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000)}
+.card:not(.cfg-activa) .cfg-grid button{filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000)}
 .cfg-grid button:disabled{cursor:not-allowed;opacity:.53}
 .cfg-grid button:focus-visible{outline:3px solid #e66e16;outline-offset:-2px}
 .cfg-grid button[aria-checked=true]{color:#b94900}
-.cfg-cine .cfg-grid button[aria-checked=true]{color:#ff944c}
+.card:not(.cfg-activa) .cfg-grid button[aria-checked=true]{color:#ff944c}
 .cfg-grid svg{width:20px;height:20px}
-.cfg-zoom .cfg-reiniciar{
- position:relative;
- left:auto;
- top:auto
-}
-.cfg-colores button::before{content:"";width:55%;aspect-ratio:1;border-radius:50%;background:var(--muestra);border:1px solid #101c3444;box-shadow:0 0 0 1px white}
+.cfg-grid .cfg-zoom{position:relative}
+.cfg-zoom .cfg-reiniciar{position:absolute;left:100%;top:0}
+.cfg-colores button::before{content:"";width:55%;aspect-ratio:1;border-radius:50%;background:var(--swatch);border:1px solid #101c3444;box-shadow:0 0 0 1px white}
 .cfg-colores button[aria-checked=true]::before{box-shadow:0 0 0 2px white,0 0 0 4px #e66e16}
-.cfg-cine .cfg-aviso{color:white;text-shadow:0 1px 3px black,0 1px 4px black}
+.card:not(.cfg-activa) .cfg-aviso{color:white;text-shadow:0 1px 3px black,0 1px 4px black}
 .cfg-colores button:disabled::after{content:"";position:absolute;width:72%;height:2px;background:#213047;transform:rotate(-45deg);box-shadow:0 1px white}
 @media(max-height:560px),(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){
 #catalog .card{--hit:34px}
@@ -80,11 +78,35 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{poin
 
 @media(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){#catalog .card{--safe:env(safe-area-inset-left,0px)}}
 
-/* M5040 CONTROL OWNERSHIP */
 .cfg-grid .cfg-modos{grid-column:1;grid-row:1}
 .cfg-grid .cfg-zoom{grid-column:2;grid-row:1}
-.cfg-grid .cfg-modos[hidden]{display:flex!important;visibility:hidden}
-#catalog .card .color-select{display:none!important}
-#catalog .card:not(.cfg-varios) #cfg .cfg-grid{
+.cfg-grid [hidden]{display:none}
+#catalog .cfg-grid:has(>.cfg-modos[hidden]){grid-template-columns:auto}
+.cfg-modos[hidden]+.cfg-zoom{grid-column:1}
+#catalog .card:not(.cfg-varios) .cfg-grid{
  grid-template-rows:var(--hit)
 }
+
+/* Street photos: on short or very wide screens the photo ends above the controls and its own blurred copy continues below. */
+#catalog.wide .card.vehicle-hold .photo,#catalog .card.vehicle-hold .studio-photo{height:calc(100% - .62*var(--space));align-self:flex-start}
+#catalog .card .content{z-index:1;background:#fff}
+#catalog .card:has(.studio-photo){background:#000}
+@media(max-height:560px),(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){
+#catalog .card.vehicle-hold:not(:has(.studio-photo))::before{content:"";position:absolute;inset:0 0 0 var(--rail);background:linear-gradient(transparent 62%,var(--ground,#fff) 84%),var(--photo,none) center/cover,linear-gradient(var(--sky,#fff) 50%,var(--ground,#fff) 50%);filter:blur(14px);transform:scale(1.1)}
+#catalog .card.vehicle-hold .photo:not(.studio-photo){position:relative;flex:0 1 auto;width:auto;max-width:calc(100% - var(--rail));height:calc(100% - .62*var(--space));align-self:flex-start;margin:0 auto;object-fit:cover;background:none;
+ -webkit-mask:linear-gradient(#000 94%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 94%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+}
+
+/* Category filter: one quiet button at the top right of the vehicle area; the list opens under it. */
+#mv-tipo{position:absolute;z-index:8;right:max(8px,env(safe-area-inset-right));top:calc(var(--mv-h) + 8px);width:40px;height:40px}
+#mv-tipo button{border:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#132238;font:600 13px/1.1 Inter,Arial,sans-serif}
+#mv-tipo svg{width:22px;height:22px;flex:none}
+#mv-tipo-boton{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:#ffffffd9;box-shadow:0 1px 4px #0a162833}
+#mv-tipo-boton[data-active=true],#mv-tipo-lista button[aria-pressed=true]{color:#b94900}
+#mv-tipo-lista{position:absolute;right:0;top:44px;display:grid;padding:4px;border-radius:14px;background:#fffffff5;box-shadow:0 6px 22px #0a162840}
+#mv-tipo-lista[hidden]{display:none}
+#mv-tipo-lista button{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 9px;border-radius:10px;background:none;white-space:nowrap;text-align:left}
+#mv-tipo-lista button[aria-pressed=true]{background:#e66e161a}
+#mv-tipo button:focus-visible{outline:2px solid #e66e16;outline-offset:1px}
+@media(max-height:430px),(orientation:portrait) and (any-pointer:coarse) and (max-width:820px){#mv-tipo-lista{grid-template-columns:auto auto}}
+@media(hover:hover){#mv-tipo-lista button:hover{background:#0a16280d}}

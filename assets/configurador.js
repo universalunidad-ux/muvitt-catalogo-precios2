@@ -9,12 +9,10 @@ const sitio = new URL('..', base);
 /* PRECIOS2 ofrece simulaciones solo al elegir una vista o un color. */
 const lab = true;
 const GIROS = [12, 24, 36], ZOOM_MAX = 4;
-const trazo = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const MODOS = {
-  foto: [trazo('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.2-5.2 3.3 3.3 3-3L20.5 18"/>'), 'Fotografía'],
-  giro: [trazo('<path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2"/><path d="M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2"/><path d="M20.5 19.5v-4.7h-4.7"/>'), 'Giro de 360 grados'],
-  '3D': [trazo('<path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="m4.2 7.5 7.8 4.5 7.8-4.5M12 12v9"/>'), 'Modelo 3D interactivo'] };
-const REINICIAR = trazo('<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7"/><path d="M4.5 4.2v4.5H9"/>');
+/* Público: fotografía y 3D. El giro sigue disponible para herramientas internas (<html data-giro-interno>). */
+const interno = document.documentElement.hasAttribute('data-giro-interno');
+const MODOS = { foto: 'Fotografía', giro: 'Giro de 360 grados', '3D': 'Modelo 3D interactivo' };
+const SIMULACION = 'Simulación ilustrativa';
 const girado = matchMedia('(orientation:portrait) and (any-pointer:coarse) and (max-width:820px)');
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -28,9 +26,9 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
   try { m = await leer(new URL('configurador.json', base)); }
   catch { manifiesto = undefined; return {}; }
   if (lab) try {
-    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5000', sitio));
+    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5200', sitio));
     for (const [id, v] of Object.entries(extra.vehiculos)) {
-      /* M1860 SAFE COLOR MERGE */const destino=m.vehiculos[id];if(!destino)continue;destino.colores??={};
+      /* M1860 SAFE COLOR MERGE */const destino=m.vehiculos[id]??={};destino.colores??={};
       /* Lo auténtico siempre gana a lo experimental. */
       for (const [c, d] of Object.entries(v.colores)) destino.colores[c] = { ...d, ...destino.colores[c] };
       destino.modelo3d ??= v.modelo3d;
@@ -42,16 +40,13 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
 })();
 
 /* ---------- Interfaz ---------- */
-const raiz = el('div', { id: 'cfg', className: 'cfg-cine' });
-raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>
-<div class="cfg-zoom" role="group" aria-label="Acercamiento"><button type="button" data-z="1.5" aria-label="Acercar" title="Acercar">+</button><button type="button" data-z="0.6667" aria-label="Alejar" title="Alejar">−</button><button type="button" data-z="0" class="cfg-reiniciar" hidden aria-label="Reiniciar vista" title="Reiniciar vista">${REINICIAR}</button></div>
-<div class="cfg-modos" role="radiogroup" aria-label="Tipo de vista" hidden></div>`;
+const raiz = el('div', { id: 'cfg' });
+raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>`;
 const $ = c => raiz.querySelector(c);
 const escena = $('.cfg-escena'), vista = $('.cfg-vista'), aviso = $('.cfg-aviso');
 const catalogo = document.getElementById('catalog'), rollo = document.getElementById('horizontal-scroll');
-const barra = el('div', {className:'cfg-grid'}, $('.cfg-modos'), $('.cfg-zoom'));
-const modos = barra.firstChild;
-raiz.append(barra);
+/* Los controles viven en el HTML de cada tarjeta, en su lugar definitivo; aquí solo se apunta a los de la activa. */
+let barra, modos, reset;
 const anotarColor = texto => {
   aviso.hidden = !texto;
   aviso.textContent = texto;
@@ -67,7 +62,7 @@ function actualizarReinicio() {
   const cambio = g => Math.abs(g - Math.round(g / 360) * 360) > .01;
   const visible = v ? cambio(v.angulo) || v.el !== 3 || v.dist !== v.lejos :
     zoom !== 1 || (visor?.girar && cambio(angulo));
-  const reset = $('.cfg-reiniciar');
+  if (!reset) return;
   if (!visible && document.activeElement === reset) escena.focus({preventScroll:true});
   reset.hidden = !visible;
 }
@@ -196,30 +191,23 @@ async function ver3d(m, vivo) {
 /* ---------- Elección del modo ---------- */
 const valida = x => x && (x.aprobada || lab);
 const nombreColor = c => datos.nombres[c] || c;
+const botones = a => [...a.querySelectorAll('.cfg-colores:not([hidden]) button')];
 const conFoto = c => Object.hasOwn(datos.nombres,c) && valida(datos.colores[c]?.foto);
 const conModelo = () => valida(datos.modelo3d) && !!datos.modelo3d.variantes?.[color ?? datos.referencia ?? 'referencia'];
 /* Vuelta completa de 12, 24 o 36 cuadros, o serie parcial con sus ángulos. Sin color elegido vale el giro de referencia. */
 const girable = g => valida(g) && (g.angulos ? g.angulos.length === g.cuadros && g.cuadros > 1 : GIROS.includes(g.cuadros));
 const giroActual = () => { const q = color ?? datos.referencia, g = q ? datos.colores[q]?.giro : datos.sinColor?.giro; return girable(g) ? g : null; };
-const hayGiro = () => Object.values(datos.colores).some(c => girable(c.giro));
-const puede = m => m === '3D' ? conModelo() : m === 'giro' ? !!giroActual() : true;
+const puede = m => m === '3D' ? conModelo() : m === 'giro' ? interno && !!giroActual() : true;
 function pintarModos(actual) {
-  modos.hidden = !valida(datos.modelo3d) && !hayGiro();
+  modos.hidden = !valida(datos.modelo3d);
   for (const b of modos.children) {
     const m = b.dataset.modo, activo = actual === m;
     b.disabled = !puede(m);
-    b.title = b.disabled ? (m === '3D' ? '3D' : 'Giro de 360 grados') + ' no disponible en este color' : MODOS[m][1];
+    b.title = b.disabled ? '3D no disponible en este color' : MODOS[m];
     b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-checked', String(activo));
     b.tabIndex = activo ? 0 : -1;
   }
-}
-for (const m of ['foto','giro','3D']) {
-  const b = el('button',{type:'button',innerHTML:MODOS[m][0]});
-  b.dataset.modo = m;
-  b.setAttribute('role','radio');
-  b.onclick = () => elegirModo(m);
-  modos.append(b);
 }
 function elegirModo(m) {
   if (!datos || !puede(m)) return;
@@ -234,12 +222,8 @@ function informar(fuente) {
   vista.style.visibility = '';
   if (visor) visor.color = color;
   const titulo = color ? nombreColor(color) : 'Referencia';
-  const nota = visor?.tresD ? (datos.modelo3d.aviso || '3D experimental · geometría inferida') :
-    visor?.esGiro ? 'Giro generado del modelo 3D · no es fotografía' :
-    fuente?.simulacion || fuente?.experimental || fuente?.ilustrativa ? 'Color simulado' :
-    color && datos.modelo3d && !conModelo() ? 'Solo foto en este color' : '';
-  const faltan = barra.querySelector('.cfg-colores') && !barra.querySelector('.cfg-colores button:enabled');
-  anotarColor(faltan ? 'Referencia · colores sin verificar' : nota);
+  const nota = visor?.tresD || visor?.esGiro || fuente?.simulacion || fuente?.experimental || fuente?.ilustrativa ? SIMULACION : '';
+  anotarColor(nota);
   escena.setAttribute('aria-label', [card.dataset.model, titulo, nota,
     visor?.tresD || visor?.esGiro ? 'Flechas para girar.' : 'Fotografía.', 'Teclas más y menos para acercar.'].filter(Boolean).join(', '));
   escena.removeAttribute('aria-busy');
@@ -268,14 +252,14 @@ async function mostrar() {
     modoPedido = null;
     if (tres || gira) await mostrar();
     else { color = null; marcarColor(card,null); verTarjeta(); }
-    if (t + (tres || gira ? 1 : 0) === turno) anotarColor(tres || gira ? (tres ? '3D' : 'Giro') + ' no disponible · ' + (aviso.textContent || 'Foto') : 'Color no disponible · referencia');
+    if (t + (tres || gira ? 1 : 0) === turno) anotarColor(tres || gira ? '3D no disponible' : 'Color no disponible');
     return;
   }
   if (!vivo()) return;
   visor?.alSalir?.();
   if (tres || gira || cine || visor?.tresD || visor?.esGiro) { zoom=1; px=py=0; }
   cine=false;
-  raiz.classList.remove('cfg-cine');
+  card.classList.add('cfg-activa');
   escena.dataset.modo=tres?'3D':gira?'giro':'foto'; if (!gira) delete escena.dataset.cuadro;
   nuevo.fuente=fuente;
   visor=nuevo;
@@ -293,7 +277,7 @@ function verTarjeta() {
   visor=null;
   vista.replaceChildren();
   cine=true; delete escena.dataset.cuadro;
-  raiz.classList.add('cfg-cine');
+  card.classList.remove('cfg-activa');
   escena.dataset.modo='foto';
   zoom=1; px=py=0;
   pintarTransformacion();
@@ -303,7 +287,7 @@ function verTarjeta() {
 /* ---------- Tarjeta activa ---------- */
 function marcarColor(a, c, enfocar) {
   if (c) a.dataset.color = c; else delete a.dataset.color;
-  a.querySelectorAll('.cfg-colores button').forEach((b, i) => {
+  botones(a).forEach((b, i) => {
     const si = b.dataset.color === c;
     b.setAttribute('aria-checked', String(si)); b.tabIndex = si || (!c && b === a.querySelector(".cfg-colores button:not(:disabled)")) ? 0 : -1;
     if (si && enfocar) b.focus();
@@ -314,32 +298,29 @@ function elegir(c, enfocar) { if (!datos || (c && !conFoto(c))) return; color = 
 /* Suelta memoria de video, cuadros y descargas en curso antes de cambiar de tarjeta. */
 function soltarTarjeta() {
   if (!card) return;
-  const colores = barra.querySelector('.cfg-colores');
-  if (colores) card.append(colores);
   datos=null; camara=null;
-  turno++; vista.style.visibility = ''; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); raiz.remove(); card = null;
+  turno++; vista.style.visibility = ''; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); card.classList.remove('cfg-activa'); raiz.remove(); card = barra = modos = reset = null;
 }
 async function activar(tarjeta, pedido, modo = null) {
   if (tarjeta === card && pedido === undefined) return;
   soltarTarjeta();
-  card = tarjeta; color = null; modoPedido = null; cine = true; raiz.classList.add('cfg-cine'); $('.cfg-modos').hidden = true; aviso.hidden = true; escena.dataset.modo = '';
+  card = tarjeta; color = null; modoPedido = null; cine = true; aviso.hidden = true;
+  barra = card.querySelector('.cfg-grid'); modos = barra.querySelector('.cfg-modos'); reset = barra.querySelector('.cfg-reiniciar'); escena.dataset.modo = '';
   escena.setAttribute('aria-label', `${card.dataset.model}, fotografía`);
   const marca = card.dataset.model.replace(/\s*-\s*/, '-'), corte = Math.ceil(marca.length / 2);
   $('.cfg-marca').replaceChildren(el('b', { textContent: marca.slice(0, corte) }), marca.slice(corte));
   $('.cfg-marca').style.setProperty('--letras', marca.length);
-  if (raiz.parentNode !== card) card.append(raiz);
-  const colores = card.querySelector('.cfg-colores');
-  if (colores) barra.append(colores);
+  if (raiz.parentNode !== card) barra.before(raiz);
   const t = ++turno, v = (await cargarManifiesto())[tarjeta.id];
   if (t !== turno) return;
   datos = {
     colores: {}, ...v,
-    nombres: Object.fromEntries([...card.querySelectorAll('.cfg-colores button')].map(b => [b.dataset.color, b.getAttribute('aria-label')])),
+    nombres: Object.fromEntries(botones(card).map(b => [b.dataset.color, b.getAttribute('aria-label')])),
   };
   if (datos.referencia && !datos.colores[datos.referencia]) datos.referencia = null;
-  for (const b of card.querySelectorAll('.cfg-colores button')) {
+  for (const b of botones(card)) {
     b.disabled = !conFoto(b.dataset.color);
-    b.title = b.getAttribute('aria-label') + (b.disabled ? ' · sin imagen verificada' : '');
+    b.title = b.getAttribute('aria-label') + (b.disabled ? ' · no disponible' : '');
   }
   const c = pedido ?? card.dataset.color;
   color = conFoto(c) ? c : null;
@@ -386,7 +367,15 @@ escena.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault
 const mio = () => !cine && escena.dataset.modo !== 'foto' || zoom > 1;
 for (const tipo of ['touchstart', 'touchmove', 'touchend']) escena.addEventListener(tipo, e => { if (mio()) e.stopPropagation(); }, { passive: true });
 
-$('.cfg-zoom').addEventListener('click', e => { const z = e.target.closest('button')?.dataset.z; if (z === undefined || !datos) return; if (+z) acercar(+z); else reiniciar(); });
+/* Un solo oyente para los controles de todas las tarjetas. Si se tocan antes de cargar, se aplican al abrir. */
+catalogo.addEventListener('click', e => {
+  const b = e.target.closest('.cfg-grid button'), a = b?.closest('article'); if (!b) return;
+  const { color: c, modo: m, z } = b.dataset;
+  if (a !== card || !datos) return void (c ? activar(a, c) : m && activar(a, null, m));
+  if (c) elegir(color === c && !modoPedido ? null : c);
+  else if (m) elegirModo(m);
+  else if (+z) acercar(+z); else reiniciar();
+});
 
 /* ---------- Dirección ----------
    Mantiene color y modo en la dirección: recargar o compartirla abre la misma vista en la misma tarjeta. */
@@ -397,7 +386,7 @@ function anotar() {
 function desdeDireccion() {
   const [id, detalle, ...resto] = decodeURIComponent(location.hash.slice(1)).split('/'), a = detalle === 'detalle' && document.getElementById(id);
   if (!a?.matches?.('#catalog > article')) return false;
-  const modo = resto.find(x => x === '3D' || x === 'giro') || null, c = resto.find(x => !(x in MODOS)) ?? null;
+  const modo = resto.find(x => x === '3D' || interno && x === 'giro') || null, c = resto.find(x => !(x in MODOS)) ?? null;
   pendiente = true; window.mvShowProduct(a);
   /* mvShowProduct mueve el catálogo y escribe la dirección en el siguiente cuadro; se activa después. */
   requestAnimationFrame(() => requestAnimationFrame(() => { pendiente = false; colocar(); clearTimeout(reposo); activar(a, c, modo); }));
@@ -424,23 +413,6 @@ catalogo.addEventListener('keydown', e => {
 });
 new ResizeObserver(() => { if (card) { visor?.escalar?.(); pintarTransformacion(); } }).observe(escena);
 
-/* ---------- Un solo selector de color por tarjeta, bajo el producto ---------- */
-document.querySelectorAll('#catalog > article').forEach(a => {
-  const grupo = a.querySelector('.color-select'), muestras = [...(grupo?.querySelectorAll('.color-option') || [])];
-  if (muestras.length > 1) {
-    const colores = el('div', { className: 'cfg-colores' }, ...muestras.map((m, i) => {
-      const nombre = m.getAttribute('aria-label'), b = el('button', { type: 'button', title: nombre, tabIndex: i ? -1 : 0 });
-      b.dataset.color = slug(nombre); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.setAttribute('aria-label', nombre);
-      b.style.setProperty('--muestra', m.style.getPropertyValue('--swatch'));
-      b.onclick = async () => { const c = b.dataset.color; if (a !== card || !datos) return activar(a, c); elegir(color === c && !modoPedido ? null : c); };
-      return b;
-    }));
-    colores.setAttribute('role', 'radiogroup'); colores.setAttribute('aria-label', `Colores de ${a.dataset.model}`);
-    a.classList.add('cfg-varios');
-    a.append(colores);
-  }
-  grupo?.remove();
-});
 rollo.addEventListener('scroll', () => seguir(), { passive: true });
 /* Filtrar u ordenar vuelve a colocar las tarjetas: el visor 3D pierde su contexto y se rehace. */
 new MutationObserver(() => { if (visor?.tresD && !visor.nodo.gl && 'gl' in visor.nodo) { visor = null; vista.replaceChildren(); mostrar(); } seguir(60); }).observe(catalogo, { childList: true });

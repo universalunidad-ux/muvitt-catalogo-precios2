@@ -85,6 +85,14 @@ class VisorCapas extends HTMLElement {
           m.imagenes[1] = mask;
         }
         Object.assign(m.extras.capas.variantes, ext.variantes);
+        // Pintura por componente: tramos de vértices [desde, hasta, saturación mínima, máxima] de cada región.
+        if (ext.componentes) {
+          const w = m.at._PESO.d = m.at._PESO.d.slice(), c = m.at.COLOR_0.d;
+          for (const [r, tramos] of Object.entries(ext.componentes)) for (const [a, b, s0, s1] of tramos) for (let i = a * 4; i < b * 4; i += 4) {
+            const x = Math.max(c[i], c[i + 1], c[i + 2]), s = x ? 1 - Math.min(c[i], c[i + 1], c[i + 2]) / x : 0;
+            if (s >= s0 && s <= s1) w[i + 2] = +r;
+          }
+        }
       } catch (e) { m.imagenes.forEach(im => im.close()); throw e; }
     }
     this.malla = m;
