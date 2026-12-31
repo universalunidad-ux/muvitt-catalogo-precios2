@@ -25,9 +25,8 @@ if(f.w>.5)b=grano(f.w,c,n,brillo);
 vec3 h=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),5.);b=mix(b,b*(1.-.6*f.z)+mix(vec3(1.),c*1.35+.12,f.z)*entorno(h,f.y),brillo*(.45+.55*fr+.5*f.z));c=mix(c,b,es);}
 gl_FragColor=vec4(c*op,op);}`;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-export async function leerGLB(url, signal) {
-  const r = await fetch(url, { signal }); if (!r.ok) throw Error(r.status);
-  const b = await r.arrayBuffer(), d = new DataView(b); if (d.getUint32(0, true) !== 0x46546C67) throw Error('no es GLB');
+export async function leerGLB(url, signal, traer) {
+  const b = await (traer ? traer(url, signal) : fetch(url, { signal }).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })), d = new DataView(b); if (d.getUint32(0, true) !== 0x46546C67) throw Error('no es GLB');
   const n = d.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n, pr = g.meshes[0].primitives[0];
   const vista = i => { const w = g.bufferViews[i]; return new Uint8Array(b, o + (w.byteOffset || 0), w.byteLength); }, at = {};
   for (const [k, i] of Object.entries(pr.attributes)) at[k] = { d: vista(g.accessors[i].bufferView), n: g.accessors[i].count };
@@ -41,14 +40,14 @@ class VisorCapas extends HTMLElement {
     const dedos = new Map(); let sep = 0;
     this.addEventListener('pointerdown', e => { if (e.button) return; this.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); sep = 0; });
     this.addEventListener('pointermove', e => {
-      const a = dedos.get(e.pointerId); if (!a) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      const a = dedos.get(e.pointerId); if (!a) return; this.enCuadro = true; dedos.set(e.pointerId, [e.clientX, e.clientY]);
       if (dedos.size === 2) { const [x, y] = [...dedos.values()], d = Math.hypot(x[0] - y[0], x[1] - y[1]); if (sep) this.acercar(d / sep); sep = d; return; }
       let dx = e.clientX - a[0], dy = e.clientY - a[1]; if (this.giradoPor()) [dx, dy] = [dy, -dx]; this.girar(-dx * .4, dy * .25);
     });
     for (const t of ['pointerup', 'pointercancel']) this.addEventListener(t, e => { dedos.delete(e.pointerId); sep = 0; });
     this.resize = new ResizeObserver(() => this.pintar()); this.resize.observe(this);
   }
-  set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), e => { console.warn(e); this.dispatchEvent(new Event('error')); }); }
+  set src(u) { this.cargar(u).then(() => this.dispatchEvent(new Event('load')), e => { if (!this.request.signal.aborted) console.warn(e); this.dispatchEvent(new Event('error')); }); }
   set cameraOrbit(_) { this.az = this.origen; this.el = 3; this.dist = this.lejos; this.pintar(); }
   get origen() { return this.malla?.extras?.camara?.acimut ?? 43.64; }
   get variantes() { return Object.keys(this.malla?.extras.capas.variantes ?? {}); }
@@ -59,13 +58,33 @@ class VisorCapas extends HTMLElement {
     gl.activeTexture(gl.TEXTURE2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 64, 4, 0, gl.RGB, gl.UNSIGNED_BYTE, T); gl.uniform1f(this.uT, Object.keys(v).length ? 1 : 0); gl.uniform4fv(this.uA, f); this.variante = n; this.pintar();
   }
   get variantName() { return this.variante; }
-  girar(x, y = 0) { this.az = ((this.az + x) % 360 + 360) % 360; this.el = lim(this.el + y, -4, 40); this.pintar(); }
+  girar(x, y = 0) { this.az = ((this.az + x) % 360 + 360) % 360; this.el = lim(this.el + y, -4, 40); this.pronto(); }
   get angulo() { return this.az - this.origen; }
   set angulo(g) { this.az = this.origen + g; this.pintar(); }
-  acercar(f) { this.dist = lim(this.dist / f, this.lejos * .39, this.lejos * 1.17); this.pintar(); }
+  acercar(f) { this.dist = lim(this.dist / f, this.lejos * .39, this.lejos * 1.17); this.pronto(); }
+  /* Un gesto con varios avisos por cuadro (dos dedos) dibuja una sola vez; las órdenes sueltas dibujan al momento. */
+  pronto() { if (!this.enCuadro) return this.pintar(); this.enCuadro = false; this.cuadro ??= requestAnimationFrame(() => { this.cuadro = null; this.pintar(); }); }
+  /* El sistema puede quitar la memoria de video (teléfono en segundo plano): al volver a verse se rehace en un lienzo nuevo, con la misma vista y color. */
+  vigilar() {
+    this.lienzo.addEventListener('webglcontextlost', () => {
+      if (!this.gl || !this.isConnected) return;
+      const antes = { az: this.az, el: this.el, dist: this.dist }, color = this.variante; this.gl = this.uM = null;
+      const rehacer = async () => {
+        if (document.hidden) return; document.removeEventListener('visibilitychange', rehacer); if (!this.isConnected) return;
+        try {
+          if (performance.now() - this.rehecho < 5000) throw Error('Memoria de video insuficiente'); this.rehecho = performance.now();
+          const nuevo = this.lienzo.cloneNode(); this.lienzo.replaceWith(nuevo); this.lienzo = nuevo; await this.cargar(this.url);
+          Object.assign(this, antes); this.variantName = color; this.pintar(); this.dispatchEvent(new Event('context-restored'));
+        } catch (e) { if (this.isConnected) this.dispatchEvent(new Event('context-failed')); }
+      };
+      document.addEventListener('visibilitychange', rehacer); rehacer();
+    }, { once: true });
+  }
   async cargar(u) {
-    this.request = new AbortController();
-    const m = await leerGLB(u, this.request.signal);
+    this.url = u; this.request = new AbortController();
+    /* La máscara baja a la vez que el modelo. */
+    const mascara = this.materiales?.mascara && fetch(this.materiales.mascara, { signal: this.request.signal }).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }); mascara?.catch(() => {});
+    const m = await leerGLB(u, this.request.signal, this.leer);
     if (!this.isConnected) { m.imagenes.forEach(im => im.close()); throw Error('Vista cerrada'); }
     // Texturas opcionales registradas con las mismas coordenadas de la foto.
     const ext = this.materiales;
@@ -73,9 +92,7 @@ class VisorCapas extends HTMLElement {
       try {
         if (ext.producto !== m.extras.producto) throw Error('Material incompatible');
         if (ext.mascara) {
-          const r = await fetch(ext.mascara, {signal:this.request.signal});
-          if (!r.ok) throw Error(r.status);
-          const mask = await createImageBitmap(await r.blob());
+          const mask = await createImageBitmap(await mascara);
           const old = m.imagenes[1];
           if (!this.isConnected || old.width !== mask.width || old.height !== mask.height) {
             mask.close();
@@ -98,6 +115,7 @@ class VisorCapas extends HTMLElement {
     this.malla = m;
     const esc = m.extras?.escena, gl = this.gl = this.lienzo.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl || !gl.getExtension('OES_element_index_uint')) throw Error('sin WebGL');
+    this.vigilar();
     if (esc) { this.centro = esc.centro; this.dist = this.lejos = esc.distancia; }
     const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(pr, h); }
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
@@ -111,7 +129,7 @@ class VisorCapas extends HTMLElement {
     [m.imagenes[0], m.imagenes[1], null].forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const e of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + e], gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, im ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (im) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); im.close(); } });
     ['s', 'k', 't'].forEach((n, i) => gl.uniform1i(uni(n), i)); this.uM = uni('m'); this.uP = uni('piso'); this.uT = uni('tinte'); this.uA = uni('ac[0]'); this.uO = uni('ojo'); this.uQ = uni('op'); gl.uniform1f(uni('fina'), (esc?.distancia ?? 3.6) / 3.6); gl.enable(gl.DEPTH_TEST); m.at = m.I = m.imagenes = null; this.variantName = m.extras.capas.referencia;
   }
-  disconnectedCallback() { this.request?.abort(); this.resize.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; this.malla = this.tex = null; }
+  disconnectedCallback() { this.request?.abort(); cancelAnimationFrame(this.cuadro); this.resize.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; this.malla = this.tex = null; }
   pintar(w = Math.round(this.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(this.clientHeight * Math.min(devicePixelRatio, 2))) {
     const gl = this.gl; if (!gl || !this.uM || !w || !h) return; if (this.lienzo.width !== w || this.lienzo.height !== h) { this.lienzo.width = w; this.lienzo.height = h; }
     this.dispatchEvent(new Event('camera-change'));

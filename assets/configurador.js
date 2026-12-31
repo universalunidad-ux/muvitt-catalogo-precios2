@@ -26,7 +26,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
   try { m = await leer(new URL('configurador.json', base)); }
   catch { manifiesto = undefined; return {}; }
   if (lab) try {
-    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5200', sitio));
+    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5300', sitio));
     for (const [id, v] of Object.entries(extra.vehiculos)) {
       /* M1860 SAFE COLOR MERGE */const destino=m.vehiculos[id]??={};destino.colores??={};
       /* Lo auténtico siempre gana a lo experimental. */
@@ -152,7 +152,16 @@ async function verGiro(g, vivo) {
 }
 
 /* ---------- Modo C: GLB interactivo ---------- */
+let descarga = null; /* la del 3D en curso: se corta al cambiar de vista o de tarjeta */
 async function ver3d(m, vivo) {
+  const corte = descarga = new AbortController(), avance = p => { if (vivo() && aviso.dataset.avance !== undefined) aviso.dataset.avance = Math.floor(p * 100) + ' %'; };
+  const espera = setTimeout(() => { if (vivo()) { anotarColor('Cargando 3D'); aviso.dataset.avance = ''; } }, 250);
+  try { return await abrir3d(m, vivo, corte.signal, avance); } finally { clearTimeout(espera); if (vivo()) delete aviso.dataset.avance; }
+}
+async function abrir3d(m, vivo, signal, avance) {
+  /* El modelo empieza a bajar a la vez que su visor. */
+  const lector = m.ligero && import(new URL(m.ligero.lector, sitio)), compact = m.ligero && { ...m.ligero, src: ruta(m.ligero.src) };
+  let primero = lector?.then(l => l.readGLB(ruta(m.src), { compact, signal, progress: avance })); primero?.catch(() => {});
   const propio = lab && m.visor, etiqueta = propio ? m.elemento ?? 'muvitt-visor3d' : 'model-viewer';
   if (!customElements.get(etiqueta)) await import(propio ? new URL(m.visor, sitio) : new URL('vendor/model-viewer.min.js', base));
   if (!vivo()) return null;
@@ -163,6 +172,8 @@ async function ver3d(m, vivo) {
     if (m.materiales) v.materiales = {...m.materiales, mascara:m.materiales.mascara && ruta(m.materiales.mascara)};
     v.giradoPor = () => girado.matches;
     v.fov = m.fov ?? 25;
+    if (lector) v.leer = (u, s) => { const p = primero; primero = null; return p || lector.then(l => l.readGLB(u, { compact, signal: s })); };
+    v.addEventListener('context-failed', () => { if (visor?.nodo !== v) return; visor = null; modoPedido = null; vista.replaceChildren(); mostrar().then(() => { if (!visor?.tresD) anotarColor('3D no disponible'); }); });
     v.frame = datos.colores[color ?? datos.referencia]?.giro ?? datos.sinColor?.giro ?? Object.values(datos.colores).find(x => x.giro)?.giro;
     v.addEventListener('camera-change', () => { if (visor?.nodo === v) actualizarReinicio(); });
   }
@@ -233,6 +244,7 @@ function informar(fuente) {
 }
 async function mostrar() {
   const t = ++turno, vivo = () => t === turno;
+  descarga?.abort(); descarga = null; delete aviso.dataset.avance;
   vista.querySelectorAll('[data-loading]').forEach(n => n.remove());
   if (modoPedido && !puede(modoPedido)) modoPedido = null;
   vista.style.visibility = visor && visor.color !== color && !visor.tresD ? 'hidden' : '';
@@ -300,7 +312,7 @@ function elegir(c, enfocar) { if (!datos || (c && !conFoto(c))) return; color = 
 function soltarTarjeta() {
   if (!card) return;
   datos=null; camara=null;
-  turno++; vista.style.visibility = ''; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); card.classList.remove('cfg-activa'); raiz.remove(); card = barra = modos = reset = null;
+  turno++; descarga?.abort(); descarga = null; delete aviso.dataset.avance; vista.style.visibility = ''; dedos.clear(); zoom = 1; px = py = angulo = 0; pintarTransformacion(); visor = null; vista.replaceChildren(); card.classList.remove('cfg-activa'); raiz.remove(); card = barra = modos = reset = null;
 }
 async function activar(tarjeta, pedido, modo = null) {
   if (tarjeta === card && pedido === undefined) return;

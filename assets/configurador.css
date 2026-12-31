@@ -96,6 +96,17 @@ model-viewer.cfg-capa,muvitt-visor3d.cfg-capa,muvitt-visor3d-capas.cfg-capa{poin
 #catalog .card.vehicle-hold .photo:not(.studio-photo){position:relative;flex:0 1 auto;width:auto;max-width:calc(100% - var(--rail));height:calc(100% - .62*var(--space));align-self:flex-start;margin:0 auto;object-fit:cover;background:none;
  -webkit-mask:linear-gradient(#000 94%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 94%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
 }
+.cfg-aviso[data-avance]::after{content:" " attr(data-avance);font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:500px){
+#horizontal-page{--mv-h:clamp(34px,11.67dvh,42px)}
+#catalog .card{--hit:clamp(28px,9.44dvh,34px)}
+#catalog .card.cfg-varios{--space:calc(2*var(--hit) + clamp(8px,4.4dvh,16px))}
+#catalog .cfg-grid button{width:34px}
+#catalog .cfg-grid .cfg-colores button::before{width:auto;height:55%}
+#cfg .cfg-vista{inset:clamp(8px,4.4dvh,16px) 3% 0}
+#catalog .card.vehicle-ready .vehicle-stage .vehicle-layer.photo{inset:clamp(8px,4.4dvh,16px) 3% calc(var(--space) + var(--safe));height:calc(100% - clamp(8px,4.4dvh,16px) - var(--space) - var(--safe))}
+.cfg-marca{font-size:min(62cqh,calc(118cqw / var(--letras)),calc(139cqh / var(--letras)))}
+}
 
 /* Category filter: one quiet button at the top right of the vehicle area; the list opens under it. */
 #mv-tipo{position:absolute;z-index:8;right:max(8px,env(safe-area-inset-right));top:calc(var(--mv-h) + 8px);width:40px;height:40px}
