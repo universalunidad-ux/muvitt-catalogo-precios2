@@ -41,7 +41,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
 
 /* ---------- Interfaz ---------- */
 const raiz = el('div', { id: 'cfg' });
-raiz.innerHTML = `<div class="cfg-escena" tabindex="0" role="group"><div class="cfg-marca" aria-hidden="true"></div><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>`;
+raiz.innerHTML = `<div class="cfg-marca" aria-hidden="true"></div><div class="cfg-escena" tabindex="0" role="group"><div class="cfg-vista"></div><span class="cfg-aviso" hidden></span></div>`;
 const $ = c => raiz.querySelector(c);
 const escena = $('.cfg-escena'), vista = $('.cfg-vista'), aviso = $('.cfg-aviso');
 const catalogo = document.getElementById('catalog'), rollo = document.getElementById('horizontal-scroll');
@@ -74,6 +74,8 @@ function pintarTransformacion() {
   if (cine && zoom > 1) window.mvNitida?.(card);
   const foto = card?.querySelector('.vehicle-stage, .photo'); if (foto) foto.style.transform = cine && zoom > 1 ? vista.style.transform : ''; /* en la foto de la tarjeta se acerca ella misma */
   escena.classList.toggle('cfg-cerca', zoom > 1);
+  const lienzo = card?.querySelector('.mv-lienzo');
+  if (lienzo && foto) { lienzo.style.transformOrigin = `${foto.offsetLeft + foto.offsetWidth / 2 - lienzo.offsetLeft}px ${foto.offsetTop + foto.offsetHeight / 2}px`; lienzo.style.transform = foto.style.transform; }
 }
 function acercar(f, p) { if (visor?.tresD) return f ? visor.acercar(f) : visor.reiniciar(); const antes = zoom; zoom = f ? limitar(zoom * f, 1, ZOOM_MAX) : 1; if (p) { const x = (p[0] - .5) * escena.clientWidth, y = (p[1] - .5) * escena.clientHeight, g = zoom / antes; px = x - g * (x - px); py = y - g * (y - py); } else if (f) { px *= zoom / antes; py *= zoom / antes; } if (zoom < 1.02) zoom = 1; if (zoom === 1) px = py = 0; pintarTransformacion(); visor?.nitidez?.(); }
 function reiniciar() { camara = null; angulo = 0; if (!visor?.tresD) acercar(0); visor?.reiniciar?.(); }
