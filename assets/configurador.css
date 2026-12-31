@@ -124,6 +124,7 @@ html.mv-escala,.mv-escala body{background:#0a1628}
 #catalog .card.vehicle-hold:not(:has(.studio-photo))::before{content:none}
 #catalog .card.vehicle-hold:not(:has(.studio-photo)){background:linear-gradient(var(--sky,#ccc) 45%,var(--ground,#aaa) 55%)}
 #catalog .card.vehicle-hold .photo:not(.studio-photo){-webkit-mask:none;mask:none;z-index:0}
+#catalog .card .cfg-grid button.mv-claro:not([data-color]){color:#132238;filter:drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 0 6px rgba(255,255,255,.55))}
 .mv-lienzo{position:absolute;top:0;left:var(--rail);width:calc(100% - var(--rail));height:100%;pointer-events:none}
 }
 .cfg-activa #cfg{background:linear-gradient(#f7f8f9,#e6e8ec)}
