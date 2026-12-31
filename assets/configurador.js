@@ -71,6 +71,7 @@ function pintarTransformacion() {
   const limX = escena.clientWidth * (zoom - 1) / 2, limY = escena.clientHeight * (zoom - 1) / 2;
   px = limitar(px, -limX, limX); py = limitar(py, -limY, limY);
   vista.style.transform = `translate(${px}px,${py}px) scale(${zoom})`;
+  if (cine && zoom > 1) window.mvNitida?.(card);
   const foto = card?.querySelector('.vehicle-stage, .photo'); if (foto) foto.style.transform = cine && zoom > 1 ? vista.style.transform : ''; /* en la foto de la tarjeta se acerca ella misma */
   escena.classList.toggle('cfg-cerca', zoom > 1);
 }
