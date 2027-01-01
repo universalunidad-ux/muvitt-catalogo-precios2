@@ -647,7 +647,7 @@ const fotos=catalogoFotos({rollo:sc,lista:l,primera:i,foto:a=>a.querySelector('.
  ajustar:m=>matchMedia('(any-pointer:coarse) and (max-width:1200px)').matches&&getComputedStyle(m).objectFit==='contain'}); /* square photos draw narrower than the screen */
 window.mvNitida=fotos.nitida;
 const ver=()=>d.documentElement.classList.remove('mv-espera');
-Promise.all(['400','600','800'].map(w=>d.fonts.load(w+' 1em Inter'))).then(ver,ver).then(fotos.primera).catch(()=>{}).then(()=>requestAnimationFrame(()=>setTimeout(fotos.abrir,120))); /* neighbours wait for the first photo on screen */
+Promise.all([new Promise(r=>window.mvListo=r),...['400','600','800'].map(w=>d.fonts.load(w+' 1em Inter'))]).then(ver,ver).then(fotos.primera).catch(()=>{}).then(()=>requestAnimationFrame(()=>setTimeout(fotos.abrir,120))); /* neighbours wait for the first photo on screen */
 })();
 </script><script id="mv-completa">
 (()=>{const d=document,r=d.documentElement,b=d.getElementById('mv-full'),pedir=r.requestFullscreen||r.webkitRequestFullscreen,salir=d.exitFullscreen||d.webkitExitFullscreen;
@@ -698,7 +698,8 @@ function pintar(c){
 function poner(){clearTimeout(t);t=setTimeout(()=>{const l=window.mvNav?window.mvNav.cards():[...cat.children],i=window.mvNav?window.mvNav.current():0;
  for(const c of cat.children){const j=l.indexOf(c);if(j>=0&&Math.abs(j-i)<=1)pintar(c);else quitar(c)}},60)}
 cat.addEventListener('load',poner,true);rollo.addEventListener('scroll',poner,{passive:true});addEventListener('resize',poner);m.addEventListener?.('change',poner);
-new ResizeObserver(poner).observe(rollo);new MutationObserver(poner).observe(cat,{subtree:true,attributeFilter:['class','hidden']});const uno=d.getElementById(location.hash.slice(1));pintar(uno?.parentNode===cat?uno:cat.children[0]);poner()})();
+new ResizeObserver(poner).observe(rollo);new MutationObserver(poner).observe(cat,{subtree:true,attributeFilter:['class','hidden']});const uno=d.getElementById(location.hash.slice(1));try{pintar(uno?.parentNode===cat?uno:cat.children[0])}finally{window.mvListo?.()} /* the page shows only once photo and buttons are in place */
+poner()})();
 </script><footer class="brand-footer"><div class="head"><img class="brand" src="assets/muvitt.png" alt="MUVITT" width="520" height="145"><span class="branch-name">Xochimilco</span></div></footer></div></div><script id="mv-logic">
 /* Pure catalog rules: no DOM access, tested by tests/catalog.test.mjs.
    Ranking is lexicographic: priority 1 decides, later priorities only break its ties, catalog order breaks the rest.
