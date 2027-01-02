@@ -26,7 +26,7 @@ const cargarManifiesto = () => manifiesto ??= (async () => {
   try { m = await leer(new URL('configurador.json', base)); }
   catch { manifiesto = undefined; return {}; }
   if (lab) try {
-    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5300', sitio));
+    const extra = await leer(new URL('assets/experimental/simulaciones.json?v=m5402', sitio));
     for (const [id, v] of Object.entries(extra.vehiculos)) {
       /* M1860 SAFE COLOR MERGE */const destino=m.vehiculos[id]??={};destino.colores??={};
       /* Lo auténtico siempre gana a lo experimental. */
